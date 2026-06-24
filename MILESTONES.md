@@ -26,4 +26,4 @@
 - Stop at `core_claim_plus`. The 160-example attempt was cancelled because progress at 20 minutes made completion before the one-hour scheduler timeout unlikely.
 
 ## Stop Justification
-- Completed at milestone `core_claim_plus` with a validated 128-example MATH500 reproduction. Higher milestones require either a broader benchmark axis that succeeds at this model scale or longer jobs toward the full 500-example, 20-epoch paper setting.
+- Completed at milestone `core_claim_plus`.
