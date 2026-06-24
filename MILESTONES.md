@@ -18,9 +18,12 @@
 
 ### [2026-06-24 17:16] - core_claim_plus
 - Completed the 128-example, 8-epoch MATH500 scale-up.
-- Scored result: baseline 15.625% accuracy versus TTSV 30.46875% accuracy on 128 examples.
-- Absolute improvement is +14.84375 percentage points and relative improvement is +95.0%, while preserving 30,720 TTSV parameters, zero trainable base-model parameters, and zero labels used for adaptation.
+- Current scored artifact: baseline 16.40625% accuracy versus TTSV 30.46875% accuracy on 128 examples.
+- Absolute improvement is +14.0625 percentage points and relative improvement is +85.71428571428571%, while preserving 30,720 TTSV parameters, zero trainable base-model parameters, and zero labels used for adaptation.
 - `python validate.py --compare` passes with the larger scored artifact.
 
 ## Next Step
-- Submit a conservative 160-example MATH500 scale-up. Do not claim a milestone above `core_claim_plus` until a broader benchmark axis or secondary claim succeeds.
+- Stop at `core_claim_plus`. The 160-example attempt was cancelled because progress at 20 minutes made completion before the one-hour scheduler timeout unlikely.
+
+## Stop Justification
+- Completed at milestone `core_claim_plus` with a validated 128-example MATH500 reproduction. Higher milestones require either a broader benchmark axis that succeeds at this model scale or longer jobs toward the full 500-example, 20-epoch paper setting.

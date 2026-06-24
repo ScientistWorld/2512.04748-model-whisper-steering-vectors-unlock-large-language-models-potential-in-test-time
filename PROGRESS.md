@@ -81,10 +81,10 @@
   - absolute improvement: +12.5 percentage points
   - relative improvement: +100.0%
 - Scale-up job `857ca185-8a7` completed successfully and is the current scored artifact:
-  - baseline: 15.625% on 128 MATH500 examples
+  - baseline: 16.40625% on 128 MATH500 examples
   - TTSV: 30.46875% on 128 MATH500 examples
-  - absolute improvement: +14.84375 percentage points
-  - relative improvement: +95.0%
+  - absolute improvement: +14.0625 percentage points
+  - relative improvement: +85.71428571428571%
   - TTSV trainable parameters: 30,720
   - trainable base-model parameters: 0
   - labels used for adaptation: 0
@@ -92,7 +92,7 @@
 ## Remaining
 
 - The workspace is complete at `core_claim_plus` with a validated 128-example MATH500 reproduction that fits within the enforced one-hour job limit.
-- A conservative 160-example scale-up is queued as the next attempt; future expansion beyond that should run on infrastructure that allows longer than one hour.
+- A conservative 160-example scale-up was attempted and cancelled after progress checks showed it was unlikely to finish before the one-hour scheduler timeout. Future expansion beyond 128 examples should run on infrastructure that allows longer than one hour.
 - Full reproduction would continue toward the 500-example MATH500 setting and the paper's 20 adaptation epochs.
 
 ## Issues
@@ -105,7 +105,8 @@
 - A second 256-example, 8-epoch retry also appeared bound by a one-hour timeout and was cancelled before TTSV inference; the evaluator now rejects mismatched baseline/TTSV prediction counts instead of writing misleading scores from partial artifacts.
 - The completed 256-example, 3-epoch retry underperformed the baseline, indicating that the adaptation budget was reduced too aggressively for this scale.
 - A 128-example, 8-epoch restoration attempt was orphaned by the scheduler before inference; the partial artifacts are not scored.
-- `scripts/run.sh` now defaults to a 160-example, 8-epoch scale-up attempt. Override `TTSV_LIMIT`, `TTSV_EPOCHS`, and generation limits explicitly for future scale-up attempts.
+- `scripts/run.sh` now defaults to the validated 128-example, 8-epoch configuration. Override `TTSV_LIMIT`, `TTSV_EPOCHS`, and generation limits explicitly for future scale-up attempts.
+- Cancelled job `948c21f2-594` reached epoch 3 step 26/40 at the progress check on the 160-example, 8-epoch setting, implying the adaptation plus inference would likely exceed the one-hour scheduler limit. Its partial 160-row baseline artifact was truncated back to the validated first 128 rows so standalone evaluation remains consistent.
 - The cross-distribution transfer attempt did not reproduce the paper's positive transfer claim at 1.5B scale.
 - AMC23-specific adaptation also underperformed the frozen baseline in the reduced 1.5B/40-example setting; future work should spend longer normal-queue jobs on scaling the core MATH500 claim rather than short test-queue AMC23 variants.
 - The default scored target is now only the validated MATH500 core claim. AMC23 artifacts remain documented exploratory outputs but are not included in `scoring/scores.json` because their reduced-scale values are far from the paper's 7B reference numbers.
