@@ -1,6 +1,9 @@
 # Targets
 
-Optimize `accuracy` in the `math500_qwen25_math_1_5b` experiment while preserving the constraints below.
+Optimize `accuracy` in the scored math reasoning experiments while preserving the constraints below:
+
+- `math500_qwen25_math_1_5b`
+- `amc23_transfer_qwen25_math_1_5b`
 
 Required reported metrics:
 

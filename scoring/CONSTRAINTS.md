@@ -4,4 +4,4 @@ The base causal language model must remain frozen during adaptation. `trainable_
 
 Gold answers may be used only by evaluation code after predictions are written. Adaptation must be label-free, so `uses_labels_for_adaptation` must be zero.
 
-Runs should use the provided MATH500 rows in `data/math_benchmarks/` and produce prediction JSONL artifacts consumable by `scripts/evaluate.sh`.
+Runs should use the provided benchmark rows in `data/math_benchmarks/` and produce prediction JSONL artifacts consumable by `scripts/evaluate.sh`.

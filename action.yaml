@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: core_claim
-notes: "Run MATH500 reproduction plus AMC23 transfer evaluation: train the MATH500 TTSV prefix, apply the saved prefix to AMC23 without AMC23 re-optimization, and merge both scores."
+notes: "Validate the repaired scoring schema and run AMC23-specific TTSV adaptation using the same label-free entropy objective; reuse completed MATH500 and AMC23 baseline/transfer artifacts where present."

@@ -30,4 +30,9 @@
 - Scaling to 128 MATH500 examples improved the reproduced comparison to 15.625% baseline versus 30.46875% with TTSV.
 - This strengthens the core claim on a larger subset but remains the same benchmark setting, so `core_claim_plus` is reserved for the next cross-benchmark transfer run.
 
+### [2026-06-24 11:46] - core_claim
+- Job `9ad5f9da-c0d` generated MATH500 and AMC23 transfer predictions, but exited nonzero because `reference.json` did not yet include the new AMC23 transfer experiment.
+- The transfer result was negative at 1.5B scale: 15.0% AMC23 baseline versus 7.5% with the MATH500-trained prefix.
+- Milestone remains `core_claim`; the next job tests AMC23-specific TTSV adaptation with the same paper algorithm.
+
 ## Stop Justification

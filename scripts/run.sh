@@ -10,18 +10,35 @@ export TTSV_TRAIN_MAX_NEW_TOKENS="${TTSV_TRAIN_MAX_NEW_TOKENS:-256}"
 export TTSV_EVAL_MAX_NEW_TOKENS="${TTSV_EVAL_MAX_NEW_TOKENS:-1024}"
 export TTSV_AMC23_LIMIT="${TTSV_AMC23_LIMIT:-40}"
 
-scripts/baseline.sh
-scripts/method.sh
+if [[ ! -f outputs/baseline_math500/predictions.jsonl || ! -f outputs/ttsv_math500/predictions.jsonl ]]; then
+  scripts/baseline.sh
+  scripts/method.sh
+fi
 
-python -m method.run_ttsv \
-  --mode baseline \
-  --model-path data/downloads/models/Qwen2.5-Math-1.5B \
-  --dataset amc23 \
-  --limit "${TTSV_AMC23_LIMIT}" \
-  --eval-limit "${TTSV_AMC23_LIMIT}" \
-  --output-dir outputs/baseline_amc23_transfer \
-  --batch-size "${TTSV_BATCH_SIZE}" \
-  --eval-max-new-tokens "${TTSV_EVAL_MAX_NEW_TOKENS}"
+if [[ ! -f outputs/baseline_amc23_transfer/predictions.jsonl ]]; then
+  python -m method.run_ttsv \
+    --mode baseline \
+    --model-path data/downloads/models/Qwen2.5-Math-1.5B \
+    --dataset amc23 \
+    --limit "${TTSV_AMC23_LIMIT}" \
+    --eval-limit "${TTSV_AMC23_LIMIT}" \
+    --output-dir outputs/baseline_amc23_transfer \
+    --batch-size "${TTSV_BATCH_SIZE}" \
+    --eval-max-new-tokens "${TTSV_EVAL_MAX_NEW_TOKENS}"
+fi
+
+if [[ ! -f outputs/ttsv_amc23_transfer/predictions.jsonl ]]; then
+  python -m method.run_ttsv \
+    --mode ttsv \
+    --model-path data/downloads/models/Qwen2.5-Math-1.5B \
+    --dataset amc23 \
+    --limit "${TTSV_AMC23_LIMIT}" \
+    --eval-limit "${TTSV_AMC23_LIMIT}" \
+    --output-dir outputs/ttsv_amc23_transfer \
+    --prefix-path checkpoints/ttsv_math500_prefix.pt \
+    --batch-size "${TTSV_BATCH_SIZE}" \
+    --eval-max-new-tokens "${TTSV_EVAL_MAX_NEW_TOKENS}"
+fi
 
 python -m method.run_ttsv \
   --mode ttsv \
@@ -29,9 +46,11 @@ python -m method.run_ttsv \
   --dataset amc23 \
   --limit "${TTSV_AMC23_LIMIT}" \
   --eval-limit "${TTSV_AMC23_LIMIT}" \
-  --output-dir outputs/ttsv_amc23_transfer \
-  --prefix-path checkpoints/ttsv_math500_prefix.pt \
+  --output-dir outputs/ttsv_amc23 \
+  --save-prefix checkpoints/ttsv_amc23_prefix.pt \
+  --epochs "${TTSV_EPOCHS}" \
   --batch-size "${TTSV_BATCH_SIZE}" \
+  --train-max-new-tokens "${TTSV_TRAIN_MAX_NEW_TOKENS}" \
   --eval-max-new-tokens "${TTSV_EVAL_MAX_NEW_TOKENS}"
 
 scripts/evaluate.sh

@@ -33,22 +33,28 @@
   - TTSV trainable parameters: 30,720
   - trainable base-model parameters: 0
   - labels used for adaptation: 0
+- Transfer job `9ad5f9da-c0d` completed model execution but failed final validation because the new AMC23 transfer experiment had not yet been added to `reference.json`:
+  - AMC23 frozen baseline: 15.0% on 40 examples
+  - MATH500-trained TTSV prefix transferred to AMC23: 7.5% on 40 examples
+  - This is a real negative transfer result for the scaled 1.5B setup, so it is retained as an exploratory scored experiment rather than counted toward `core_claim_plus`.
 - Paper reference target from Table 2: Qwen2.5-Math-1.5B on MATH500 improves from 39.4% baseline accuracy to 68.4% with TTSV.
 
 ## Remaining
 
-- Run an AMC23 transfer job using the MATH500-trained prefix without re-optimization, alongside an AMC23 frozen baseline.
-- If transfer succeeds and time remains, scale toward the full 500-example MATH500 setting with the paper's 20 adaptation epochs.
+- Run an AMC23-specific TTSV adaptation job using the same label-free entropy objective on AMC23 prompts.
+- If AMC23-specific adaptation succeeds and time remains, scale toward the full 500-example MATH500 setting with the paper's 20 adaptation epochs.
 
 ## Issues
 
 - Smoke execution worked, but the generation cap was too low for scoring. The next run increases evaluation generation length.
 - Qwen emitted a sliding-window attention warning under SDPA, so model loading now uses eager attention.
 - The 128-example run still uses a shorter 1024-token evaluation cap than the paper's 3072-token cap to fit the current budget.
+- The first cross-distribution transfer attempt did not reproduce the paper's positive transfer claim at 1.5B scale; the next job tests whether in-distribution AMC23 test-time adaptation works before spending more budget on transfer variants.
 
 ## Deviations from Paper
 
 - First smoke job intentionally scales resources, not procedure: 8 MATH500 examples, 1 adaptation epoch, shorter generation limits. This is only to validate the pipeline and will not be used to claim `core_claim`.
 - The first core-claim run used 64 MATH500 examples, 5 adaptation epochs, 128 training-generation tokens, and 512 evaluation tokens. It preserves the paper's algorithm but is smaller than the reported Table 2 setting.
 - The expanded core run used 128 MATH500 examples, 8 adaptation epochs, 256 training-generation tokens, and 1024 evaluation tokens. It preserves the paper's algorithm but is smaller than the reported Table 2 setting.
-- The next transfer run applies the MATH500-trained prefix to AMC23 without AMC23 label use or AMC23-specific re-optimization; this tests a separate benchmark setting while keeping the same artifact.
+- The completed transfer run applied the MATH500-trained prefix to AMC23 without AMC23 label use or AMC23-specific re-optimization; this tested a separate benchmark setting while keeping the same artifact.
+- The AMC23 transfer reference in `scoring/reference.json` uses the paper's Qwen2.5-Math-7B Figure 4 numbers because the paper does not report Qwen2.5-Math-1.5B AMC23 transfer; reproduced scores are explicitly from the smaller Qwen2.5-Math-1.5B model.
