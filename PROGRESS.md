@@ -8,6 +8,7 @@
 - Qwen2.5-Math-1.5B has been downloaded under `data/downloads/models/Qwen2.5-Math-1.5B` for offline compute-node loading.
 - The evaluator reads prediction artifacts and writes `scoring/scores.json`; it does not import from `method/`.
 - Continuation audit confirmed the implementation follows the paper and upstream training code rather than a surrogate: frozen base model, prefix embeddings, sampled training generations, entropy loss over non-padding generated tokens, and greedy evaluation are all present.
+- A 64-example MATH500 run demonstrates the core claim directionally: TTSV improves the frozen model while preserving the frozen-base/no-label constraints.
 
 ## Results
 
@@ -18,20 +19,29 @@
   - trainable base-model parameters: 0
   - labels used for adaptation: 0
 - The 0.0% smoke score is not treated as a reproduction result because `TTSV_EVAL_MAX_NEW_TOKENS=128` cut off final answers before boxed outputs on the inspected samples.
+- Medium job `e5fce768-ca9` completed successfully:
+  - baseline: 12.5% on 64 MATH500 examples
+  - TTSV: 21.875% on 64 MATH500 examples
+  - absolute improvement: +9.375 percentage points
+  - TTSV trainable parameters: 30,720
+  - trainable base-model parameters: 0
+  - labels used for adaptation: 0
 - Paper reference target from Table 2: Qwen2.5-Math-1.5B on MATH500 improves from 39.4% baseline accuracy to 68.4% with TTSV.
 
 ## Remaining
 
-- Run a medium MATH500 job with longer generation so final answers are present and the TTSV-vs-baseline comparison is meaningful.
-- If the medium job shows the expected direction, scale to the full 500-example MATH500 setting with the paper's 20 adaptation epochs.
+- Run a larger MATH500 job with more examples, more epochs, the paper's Qwen training generation length, and longer greedy evaluation.
+- If the larger job stays within budget, scale toward the full 500-example MATH500 setting with the paper's 20 adaptation epochs.
 - Add AMC23 or another reported setting after the MATH500 core claim is established.
 
 ## Issues
 
 - Smoke execution worked, but the generation cap was too low for scoring. The next run increases evaluation generation length.
 - Qwen emitted a sliding-window attention warning under SDPA, so model loading now uses eager attention.
+- The 64-example run still shows some looping and capped answers; the next run increases generation limits but remains below the paper's 3072-token evaluation cap to fit the current budget.
 
 ## Deviations from Paper
 
 - First smoke job intentionally scales resources, not procedure: 8 MATH500 examples, 1 adaptation epoch, shorter generation limits. This is only to validate the pipeline and will not be used to claim `core_claim`.
+- The first core-claim run used 64 MATH500 examples, 5 adaptation epochs, 128 training-generation tokens, and 512 evaluation tokens. It preserves the paper's algorithm but is smaller than the reported Table 2 setting.
 - Planned full core run uses the paper's Qwen2.5-Math-1.5B model, MATH500 dataset, length-20 TTSV, frozen base model, unlabeled entropy adaptation, and greedy decoding.

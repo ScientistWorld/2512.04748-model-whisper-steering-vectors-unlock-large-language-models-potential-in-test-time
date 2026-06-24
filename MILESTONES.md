@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Progress Log
 
@@ -15,9 +15,14 @@
 - Verified the method code implements the paper's actual TTSV computation and matches the released upstream training structure.
 - Adjusted the container to a CUDA runtime base for the next GPU smoke job.
 
-### [2026-06-24 10:40] - method_runs
+### [2026-06-24 10:15] - method_runs
 - Job `95d3dce2-8c5` completed successfully on one GPU.
 - The frozen baseline and TTSV adaptation both loaded Qwen2.5-Math-1.5B, generated predictions, wrote artifacts, and passed `validate.py --compare`.
 - The smoke run used 8 examples, 1 epoch, and short generation caps; scores were 0% because final answers were truncated, so this does not support `core_claim`.
+
+### [2026-06-24 10:28] - core_claim
+- Job `e5fce768-ca9` completed successfully on one GPU.
+- On a 64-example MATH500 subset, the frozen Qwen2.5-Math-1.5B baseline scored 12.5% and the TTSV-adapted model scored 21.875%.
+- The run preserved the paper's core constraints: only the 30,720-parameter steering prefix was trainable, the base model stayed frozen, and no answer labels were used during adaptation.
 
 ## Stop Justification

@@ -4,5 +4,5 @@
 action: submit
 gpus: 1
 test: false
-milestone: method_runs
-notes: "Medium MATH500 run with eager attention, 64 examples, 5 TTSV epochs, and longer generation to obtain non-truncated answer accuracy toward core_claim."
+milestone: core_claim
+notes: "Scale TTSV MATH500 reproduction to 128 examples, 8 epochs, 256-token sampled adaptation, and 1024-token greedy evaluation to strengthen the core claim."
