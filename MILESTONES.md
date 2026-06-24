@@ -40,4 +40,9 @@
 - AMC23-specific adaptation was negative at this reduced scale: 15.0% frozen baseline versus 5.0% with an AMC23-optimized TTSV prefix.
 - Milestone remains `core_claim`; the next job scales the central MATH500 experiment to 256 examples.
 
+### [2026-06-24 13:12] - core_claim
+- Job `76eb7698-f9c` was killed by the one-hour scheduler timeout.
+- Training was healthy and reached epoch 8 step 47/64 on the 256-example MATH500 run, but inference and scoring did not complete.
+- Milestone remains `core_claim`; the next job uses 192 examples and 5 epochs to complete within the observed time limit.
+
 ## Stop Justification
