@@ -12,6 +12,7 @@
 - Continuation audit on 2026-06-24 fixed the evaluator so reference answers are loaded from benchmark files by `(dataset, idx)`; method outputs no longer contain or control gold labels.
 - A 64-example MATH500 run demonstrates the core claim directionally, and a 128-example scale-up confirms the same effect on a larger slice: TTSV improves the frozen model while preserving the frozen-base/no-label constraints.
 - Packaging audit fixes on 2026-06-24 moved public benchmark downloads under `data/downloads/`, made AMC23 jobs opt-in in `scripts/run.sh`, removed runtime `pip install` fallback from `environment/setup.sh`, and hardened continuation handling for TTSV generation outputs.
+- Final packaging hardening on 2026-06-24 made `scripts/run.sh` regenerate baseline and TTSV artifacts before scoring, removed artifact-supplied gold fallbacks from split evaluators, and made canonical scoring require matching `(dataset, idx)` keys between baseline and candidate outputs.
 
 ## Results
 
@@ -112,6 +113,7 @@
 - The default scored target is now only the validated MATH500 core claim. AMC23 artifacts remain documented exploratory outputs but are not included in `scoring/scores.json` because their reduced-scale values are far from the paper's 7B reference numbers.
 - The public MATH500 and AMC23 files are no longer tracked directly; `scripts/download.sh` repopulates them under `data/downloads/math_benchmarks/` before compute jobs.
 - During continuation, `README.md` and `manifest.json` were masked by read-only `/dev/null` bind mounts in the live workspace. The README correction was staged directly into git's index, and `manifest.json` was left as its committed blob.
+- A final audit found that `scripts/run.sh` had drifted into score-only behavior. It now runs `scripts/baseline.sh`, `scripts/method.sh`, `scripts/evaluate.sh`, the split evaluators, and `python validate.py --compare` with the validated 128-example settings.
 
 ## Deviations from Paper
 

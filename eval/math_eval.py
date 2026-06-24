@@ -85,10 +85,13 @@ def score_file(path: Path, gold_lookup: dict[tuple[str, int], str], default_data
     total = 0
     correct = 0
     entropies = []
+    keys = set()
     with path.open("r", encoding="utf-8") as handle:
         for line in handle:
             row = json.loads(line)
             gold = gold_for_row(row, gold_lookup, default_dataset)
+            dataset = str(row.get("dataset") or default_dataset)
+            keys.add((dataset, int(row["idx"])))
             total += 1
             correct += int(answers_equal(row.get("prediction_text", ""), gold))
             if "response_entropy_mean" in row:
@@ -98,6 +101,7 @@ def score_file(path: Path, gold_lookup: dict[tuple[str, int], str], default_data
         "num_samples": total,
         "correct": correct,
         "mean_response_entropy": sum(entropies) / len(entropies) if entropies else 0.0,
+        "keys": keys,
     }
 
 
@@ -115,6 +119,8 @@ def main() -> None:
     parser.add_argument("--experiment", default="math500_qwen25_math_1_5b")
     parser.add_argument("--dataset", default="math500")
     parser.add_argument("--output", default="scoring/scores.json")
+    parser.add_argument("--baseline-name", default="qwen2_5_math_1_5b_baseline")
+    parser.add_argument("--candidate-name", default="qwen2_5_math_1_5b_ttsv")
     parser.add_argument(
         "--merge-existing",
         action="store_true",
@@ -133,7 +139,7 @@ def main() -> None:
         baseline_accuracy = score["accuracy"]
         baseline_samples = score["num_samples"]
         meta = load_metadata(baseline_path)
-        results["qwen2_5_math_1_5b_baseline"] = {
+        results[args.baseline_name] = {
             "accuracy": score["accuracy"],
             "accuracy_improvement_pp": 0.0,
             "relative_accuracy_gain_percent": 0.0,
@@ -142,7 +148,7 @@ def main() -> None:
             "trainable_base_model_params": 0,
             "uses_labels_for_adaptation": 0,
         }
-        results["qwen2_5_math_1_5b_baseline"].update(
+        results[args.baseline_name].update(
             {k: meta[k] for k in ["trainable_base_model_params"] if k in meta}
         )
     if ttsv_path.exists():
@@ -153,10 +159,20 @@ def main() -> None:
                 f"{baseline_samples} samples but TTSV has {score['num_samples']}. "
                 "Regenerate matching artifacts before scoring."
             )
+        if baseline_path.exists():
+            baseline_keys = score_file(baseline_path, gold_lookup, args.dataset)["keys"]
+            if score["keys"] != baseline_keys:
+                missing = sorted(baseline_keys - score["keys"])[:5]
+                extra = sorted(score["keys"] - baseline_keys)[:5]
+                raise ValueError(
+                    f"Prediction key mismatch for {args.experiment}: "
+                    f"missing from candidate={missing}, extra in candidate={extra}. "
+                    "Regenerate matching artifacts before scoring."
+                )
         meta = load_metadata(ttsv_path)
         improvement = score["accuracy"] - baseline_accuracy if baseline_accuracy is not None else 0.0
         relative_gain = 100.0 * improvement / baseline_accuracy if baseline_accuracy else 0.0
-        results["qwen2_5_math_1_5b_ttsv"] = {
+        results[args.candidate_name] = {
             "accuracy": score["accuracy"],
             "accuracy_improvement_pp": improvement,
             "relative_accuracy_gain_percent": relative_gain,

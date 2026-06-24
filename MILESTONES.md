@@ -22,6 +22,12 @@
 - Absolute improvement is +14.0625 percentage points and relative improvement is +85.71428571428571%, while preserving 30,720 TTSV parameters, zero trainable base-model parameters, and zero labels used for adaptation.
 - `python validate.py --compare` passes with the larger scored artifact.
 
+### [2026-06-24 18:15] - core_claim_plus
+- Hardened the reusable run and evaluation path without changing the scored artifact.
+- `scripts/run.sh` now regenerates baseline and TTSV outputs before scoring, and `scripts/reproduce.sh` delegates to that full local reproduction path.
+- Evaluators now load references only from benchmark files and canonical scoring rejects mismatched baseline/candidate example keys.
+- `python validate.py --compare` passes after these packaging fixes.
+
 ## Next Step
 - Stop at `core_claim_plus`. The 160-example attempt was cancelled because progress at 20 minutes made completion before the one-hour scheduler timeout unlikely.
 

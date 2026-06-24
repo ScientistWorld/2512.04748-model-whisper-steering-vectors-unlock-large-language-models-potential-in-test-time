@@ -2,4 +2,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Audited public fetches, verified no shared paths, and made reproduction scripts resolve the repo root portably."
+notes: "Completed core_claim_plus reproduction; hardened run/evaluate scripts and validation still passes."

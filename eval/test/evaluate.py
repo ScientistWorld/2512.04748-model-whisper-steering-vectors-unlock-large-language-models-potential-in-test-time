@@ -106,8 +106,6 @@ def reference_for_row(row: dict, reference_lookup: dict[tuple[str, int], dict], 
     key = (dataset, int(row["idx"]))
     if key in reference_lookup:
         return reference_lookup[key]
-    if "gold" in row:
-        return {"answer": str(row["gold"]), "subject": "unknown", "level": None}
     raise KeyError(f"No reference answer found for prediction key {key}")
 
 
