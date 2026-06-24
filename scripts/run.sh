@@ -2,14 +2,14 @@
 set -euo pipefail
 
 cd /home/user
-export TTSV_LIMIT="${TTSV_LIMIT:-128}"
-export TTSV_EVAL_LIMIT="${TTSV_EVAL_LIMIT:-128}"
+export TTSV_LIMIT="${TTSV_LIMIT:-256}"
+export TTSV_EVAL_LIMIT="${TTSV_EVAL_LIMIT:-256}"
 export TTSV_EPOCHS="${TTSV_EPOCHS:-8}"
 export TTSV_BATCH_SIZE="${TTSV_BATCH_SIZE:-4}"
 export TTSV_TRAIN_MAX_NEW_TOKENS="${TTSV_TRAIN_MAX_NEW_TOKENS:-256}"
 export TTSV_EVAL_MAX_NEW_TOKENS="${TTSV_EVAL_MAX_NEW_TOKENS:-1024}"
 export TTSV_AMC23_LIMIT="${TTSV_AMC23_LIMIT:-40}"
-export FORCE_MATH="${FORCE_MATH:-0}"
+export FORCE_MATH="${FORCE_MATH:-1}"
 export FORCE_AMC23="${FORCE_AMC23:-0}"
 
 if [[ "${FORCE_MATH}" == "1" || ! -f outputs/baseline_math500/predictions.jsonl || ! -f outputs/ttsv_math500/predictions.jsonl ]]; then

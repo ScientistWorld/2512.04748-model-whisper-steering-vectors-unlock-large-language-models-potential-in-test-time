@@ -4,5 +4,5 @@
 action: pending
 gpus: 1
 test: false
-milestone: method_runs
-notes: ""
+milestone: core_claim
+notes: "Prepared to submit a normal-queue 256-example MATH500 TTSV scale-up."
