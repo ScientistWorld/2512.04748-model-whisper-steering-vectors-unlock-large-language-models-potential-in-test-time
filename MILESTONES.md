@@ -34,6 +34,12 @@
 - Reworded gym-facing scoring documents to remove method-specific details and made `scripts/evaluate.sh` accept a generic candidate prediction artifact.
 - `bash scripts/evaluate.sh`, both split evaluators, and `python validate.py --compare` pass.
 
+### [2026-06-24 18:24] - core_claim_plus
+- Independent audit confirmed the method implementation matches TTSV: frozen base model, length-20 embedding prefix, entropy minimization on generated continuations, and greedy inference with the optimized prefix.
+- Hardened canonical scoring so `scoring/scores.json` now includes all declared guardrail metrics: subject macro accuracy, hard-level accuracy, answer extraction rate, and unique answer rate.
+- Updated `scoring/TARGETS.md` to require those guardrail metrics alongside the primary benefit and frozen-base/no-label constraint metrics.
+- `bash scripts/evaluate.sh`, `bash scripts/evaluate_train.sh`, `bash scripts/evaluate_test.sh`, and `python validate.py --compare` pass.
+
 ## Next Step
 - Stop at `core_claim_plus`. The 160-example attempt was cancelled because progress at 20 minutes made completion before the one-hour scheduler timeout unlikely.
 

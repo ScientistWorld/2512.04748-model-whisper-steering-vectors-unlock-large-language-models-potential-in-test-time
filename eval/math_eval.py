@@ -33,6 +33,17 @@ def last_boxed_or_number(text: str) -> str:
     return normalize_answer(text[-80:])
 
 
+def extracted_answer(text: str) -> tuple[str, bool]:
+    text = str(text)
+    boxes = BOX_RE.findall(text)
+    if boxes:
+        return normalize_answer(boxes[-1]), True
+    numbers = NUMBER_RE.findall(text)
+    if numbers:
+        return normalize_answer(numbers[-1]), True
+    return normalize_answer(text[-80:]), False
+
+
 def numeric_value(text: str) -> float | None:
     text = normalize_answer(text)
     frac_match = re.fullmatch(r"\\frac\{?([-+]?\d+)\}?\{?([-+]?\d+)\}?", text)
@@ -61,46 +72,80 @@ def answers_equal(prediction: str, gold: str) -> bool:
     return pred.lower() == gold_norm.lower()
 
 
-def build_gold_lookup() -> dict[tuple[str, int], str]:
-    lookup = {}
+def build_reference_lookup() -> dict[tuple[str, int], dict]:
+    lookup: dict[tuple[str, int], dict] = {}
     for dataset_name, dataset_path in DATASETS.items():
         if not dataset_path.exists():
             continue
         for example in load_math_dataset(dataset_name):
-            lookup[(example.dataset, example.idx)] = example.answer
+            lookup[(example.dataset, example.idx)] = {
+                "answer": example.answer,
+                "subject": example.subject or "unknown",
+                "level": example.level,
+            }
     return lookup
 
 
-def gold_for_row(row: dict, gold_lookup: dict[tuple[str, int], str], default_dataset: str) -> str:
+def reference_for_row(row: dict, reference_lookup: dict[tuple[str, int], dict], default_dataset: str) -> dict:
     dataset = str(row.get("dataset") or default_dataset)
     if "idx" not in row:
         raise KeyError("Prediction row is missing required field 'idx'")
     key = (dataset, int(row["idx"]))
-    if key not in gold_lookup:
+    if key not in reference_lookup:
         raise KeyError(f"No reference answer found for prediction key {key}")
-    return gold_lookup[key]
+    return reference_lookup[key]
 
 
-def score_file(path: Path, gold_lookup: dict[tuple[str, int], str], default_dataset: str) -> dict:
+def percent(numerator: int, denominator: int) -> float:
+    return 100.0 * numerator / denominator if denominator else 0.0
+
+
+def macro_accuracy(stats: dict[str, list[int]]) -> float:
+    values = [percent(correct, total) for correct, total in stats.values() if total]
+    return sum(values) / len(values) if values else 0.0
+
+
+def score_file(path: Path, reference_lookup: dict[tuple[str, int], dict], default_dataset: str) -> dict:
     total = 0
     correct = 0
-    entropies = []
+    extractable = 0
+    extracted_values = set()
+    subject_stats: dict[str, list[int]] = {}
+    level_stats: dict[str, list[int]] = {}
     keys = set()
     with path.open("r", encoding="utf-8") as handle:
         for line in handle:
             row = json.loads(line)
-            gold = gold_for_row(row, gold_lookup, default_dataset)
+            ref = reference_for_row(row, reference_lookup, default_dataset)
+            gold = str(ref["answer"])
             dataset = str(row.get("dataset") or default_dataset)
             keys.add((dataset, int(row["idx"])))
+            prediction_text = row.get("prediction_text", "")
+            extracted, has_extractable_answer = extracted_answer(prediction_text)
             total += 1
-            correct += int(answers_equal(row.get("prediction_text", ""), gold))
-            if "response_entropy_mean" in row:
-                entropies.append(float(row["response_entropy_mean"]))
+            is_correct = int(answers_equal(prediction_text, gold))
+            correct += is_correct
+            extractable += int(has_extractable_answer)
+            if extracted:
+                extracted_values.add(extracted)
+            subject = str(ref.get("subject") or "unknown")
+            subject_stats.setdefault(subject, [0, 0])
+            subject_stats[subject][0] += is_correct
+            subject_stats[subject][1] += 1
+            level = ref.get("level")
+            level_band = "hard" if isinstance(level, int) and level >= 4 else "easy_or_unknown"
+            level_stats.setdefault(level_band, [0, 0])
+            level_stats[level_band][0] += is_correct
+            level_stats[level_band][1] += 1
+    hard_correct, hard_total = level_stats.get("hard", [0, 0])
     return {
-        "accuracy": 100.0 * correct / total if total else 0.0,
+        "accuracy": percent(correct, total),
+        "subject_macro_accuracy": macro_accuracy(subject_stats),
+        "hard_level_accuracy": percent(hard_correct, hard_total),
+        "answer_extraction_rate": percent(extractable, total),
+        "unique_answer_rate": percent(len(extracted_values), total),
         "num_samples": total,
         "correct": correct,
-        "mean_response_entropy": sum(entropies) / len(entropies) if entropies else 0.0,
         "keys": keys,
     }
 
@@ -136,19 +181,29 @@ def main() -> None:
 
     baseline_path = Path(args.baseline)
     candidate_path = Path(args.candidate)
-    gold_lookup = build_gold_lookup()
+    reference_lookup = build_reference_lookup()
     results = {}
     baseline_accuracy = None
     baseline_samples = None
+    baseline_subject_macro_accuracy = None
+    baseline_hard_level_accuracy = None
     if baseline_path.exists():
-        score = score_file(baseline_path, gold_lookup, args.dataset)
+        score = score_file(baseline_path, reference_lookup, args.dataset)
         baseline_accuracy = score["accuracy"]
         baseline_samples = score["num_samples"]
+        baseline_subject_macro_accuracy = score["subject_macro_accuracy"]
+        baseline_hard_level_accuracy = score["hard_level_accuracy"]
         meta = load_metadata(baseline_path)
         results[args.baseline_name] = {
             "accuracy": score["accuracy"],
             "accuracy_improvement_pp": 0.0,
             "relative_accuracy_gain_percent": 0.0,
+            "subject_macro_accuracy": score["subject_macro_accuracy"],
+            "subject_macro_improvement_pp": 0.0,
+            "hard_level_accuracy": score["hard_level_accuracy"],
+            "hard_level_improvement_pp": 0.0,
+            "answer_extraction_rate": score["answer_extraction_rate"],
+            "unique_answer_rate": score["unique_answer_rate"],
             "num_samples": score["num_samples"],
             "trainable_ttsv_params": 0,
             "trainable_base_model_params": 0,
@@ -158,7 +213,7 @@ def main() -> None:
             {k: meta[k] for k in ["trainable_base_model_params"] if k in meta}
         )
     if candidate_path.exists():
-        score = score_file(candidate_path, gold_lookup, args.dataset)
+        score = score_file(candidate_path, reference_lookup, args.dataset)
         if baseline_samples is not None and score["num_samples"] != baseline_samples:
             raise ValueError(
                 f"Prediction count mismatch for {args.experiment}: baseline has "
@@ -166,7 +221,7 @@ def main() -> None:
                 "Regenerate matching artifacts before scoring."
             )
         if baseline_path.exists():
-            baseline_keys = score_file(baseline_path, gold_lookup, args.dataset)["keys"]
+            baseline_keys = score_file(baseline_path, reference_lookup, args.dataset)["keys"]
             if score["keys"] != baseline_keys:
                 missing = sorted(baseline_keys - score["keys"])[:5]
                 extra = sorted(score["keys"] - baseline_keys)[:5]
@@ -178,10 +233,26 @@ def main() -> None:
         meta = load_metadata(candidate_path)
         improvement = score["accuracy"] - baseline_accuracy if baseline_accuracy is not None else 0.0
         relative_gain = 100.0 * improvement / baseline_accuracy if baseline_accuracy else 0.0
+        subject_macro_improvement = (
+            score["subject_macro_accuracy"] - baseline_subject_macro_accuracy
+            if baseline_subject_macro_accuracy is not None
+            else 0.0
+        )
+        hard_level_improvement = (
+            score["hard_level_accuracy"] - baseline_hard_level_accuracy
+            if baseline_hard_level_accuracy is not None
+            else 0.0
+        )
         results[args.candidate_name] = {
             "accuracy": score["accuracy"],
             "accuracy_improvement_pp": improvement,
             "relative_accuracy_gain_percent": relative_gain,
+            "subject_macro_accuracy": score["subject_macro_accuracy"],
+            "subject_macro_improvement_pp": subject_macro_improvement,
+            "hard_level_accuracy": score["hard_level_accuracy"],
+            "hard_level_improvement_pp": hard_level_improvement,
+            "answer_extraction_rate": score["answer_extraction_rate"],
+            "unique_answer_rate": score["unique_answer_rate"],
             "num_samples": score["num_samples"],
             "trainable_ttsv_params": float(meta.get("trainable_ttsv_params", 0)),
             "trainable_base_model_params": float(meta.get("trainable_base_model_params", 0)),

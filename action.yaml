@@ -2,4 +2,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Final verification passed; gym is ready at core_claim_plus with scaled MATH500 artifacts."
+notes: "Final verification passed after scoring audit; gym is ready at core_claim_plus with scaled 128-example MATH500 TTSV artifacts and full guardrail metrics."

@@ -9,7 +9,15 @@ Required reported metrics:
 - `relative_accuracy_gain_percent`
 - `accuracy_improvement_pp`
 - `accuracy`
+- `subject_macro_accuracy`
+- `subject_macro_improvement_pp`
+- `hard_level_accuracy`
+- `hard_level_improvement_pp`
+- `answer_extraction_rate`
+- `unique_answer_rate`
 - `num_samples`
 - `trainable_ttsv_params`
 - `trainable_base_model_params`
 - `uses_labels_for_adaptation`
+
+The macro, hard-level, extraction, and uniqueness metrics are guardrails: they make it harder to improve the primary metric by only solving an easy subset, emitting malformed answers, or collapsing to a small set of final responses.

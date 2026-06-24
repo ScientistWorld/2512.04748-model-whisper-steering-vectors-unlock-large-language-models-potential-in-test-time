@@ -13,6 +13,7 @@
 - A 64-example MATH500 run demonstrates the core claim directionally, and a 128-example scale-up confirms the same effect on a larger slice: TTSV improves the frozen model while preserving the frozen-base/no-label constraints.
 - Packaging audit fixes on 2026-06-24 moved public benchmark downloads under `data/downloads/`, made AMC23 jobs opt-in in `scripts/run.sh`, removed runtime `pip install` fallback from `environment/setup.sh`, and hardened continuation handling for TTSV generation outputs.
 - Final packaging hardening on 2026-06-24 made `scripts/run.sh` regenerate baseline and TTSV artifacts before scoring, removed artifact-supplied gold fallbacks from split evaluators, and made canonical scoring require matching `(dataset, idx)` keys between baseline and candidate outputs.
+- Final scoring audit on 2026-06-24 confirmed the implementation is the paper's actual TTSV procedure and extended canonical `scoring/scores.json` to include the same guardrail metrics declared in `reference.json` and `TARGETS.md`.
 
 ## Results
 
@@ -86,6 +87,10 @@
   - TTSV: 30.46875% on 128 MATH500 examples
   - absolute improvement: +14.0625 percentage points
   - relative improvement: +85.71428571428571%
+  - subject macro accuracy: 15.266439909297052% baseline versus 29.943855747427175% TTSV
+  - hard-level accuracy: 14.035087719298245% baseline versus 15.789473684210526% TTSV
+  - answer extraction rate: 96.09375% baseline versus 97.65625% TTSV
+  - unique answer rate: 51.5625% baseline versus 65.625% TTSV
   - TTSV trainable parameters: 30,720
   - trainable base-model parameters: 0
   - labels used for adaptation: 0
