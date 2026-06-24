@@ -6,6 +6,8 @@ import re
 from fractions import Fraction
 from pathlib import Path
 
+from data.math_data import DATASETS, load_math_dataset
+
 
 BOX_RE = re.compile(r"\\boxed\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}")
 NUMBER_RE = re.compile(r"[-+]?\d+(?:\.\d+)?(?:/\d+)?")
@@ -59,15 +61,36 @@ def answers_equal(prediction: str, gold: str) -> bool:
     return pred.lower() == gold_norm.lower()
 
 
-def score_file(path: Path) -> dict:
+def build_gold_lookup() -> dict[tuple[str, int], str]:
+    lookup = {}
+    for dataset_name, dataset_path in DATASETS.items():
+        if not dataset_path.exists():
+            continue
+        for example in load_math_dataset(dataset_name):
+            lookup[(example.dataset, example.idx)] = example.answer
+    return lookup
+
+
+def gold_for_row(row: dict, gold_lookup: dict[tuple[str, int], str], default_dataset: str) -> str:
+    dataset = str(row.get("dataset") or default_dataset)
+    if "idx" not in row:
+        raise KeyError("Prediction row is missing required field 'idx'")
+    key = (dataset, int(row["idx"]))
+    if key not in gold_lookup:
+        raise KeyError(f"No reference answer found for prediction key {key}")
+    return gold_lookup[key]
+
+
+def score_file(path: Path, gold_lookup: dict[tuple[str, int], str], default_dataset: str) -> dict:
     total = 0
     correct = 0
     entropies = []
     with path.open("r", encoding="utf-8") as handle:
         for line in handle:
             row = json.loads(line)
+            gold = gold_for_row(row, gold_lookup, default_dataset)
             total += 1
-            correct += int(answers_equal(row.get("prediction_text", ""), row.get("gold", "")))
+            correct += int(answers_equal(row.get("prediction_text", ""), gold))
             if "response_entropy_mean" in row:
                 entropies.append(float(row["response_entropy_mean"]))
     return {
@@ -90,6 +113,7 @@ def main() -> None:
     parser.add_argument("--baseline", default="outputs/baseline_math500/predictions.jsonl")
     parser.add_argument("--ttsv", default="outputs/ttsv_math500/predictions.jsonl")
     parser.add_argument("--experiment", default="math500_qwen25_math_1_5b")
+    parser.add_argument("--dataset", default="math500")
     parser.add_argument("--output", default="scoring/scores.json")
     parser.add_argument(
         "--merge-existing",
@@ -100,11 +124,12 @@ def main() -> None:
 
     baseline_path = Path(args.baseline)
     ttsv_path = Path(args.ttsv)
+    gold_lookup = build_gold_lookup()
     results = {}
     baseline_accuracy = None
     baseline_samples = None
     if baseline_path.exists():
-        score = score_file(baseline_path)
+        score = score_file(baseline_path, gold_lookup, args.dataset)
         baseline_accuracy = score["accuracy"]
         baseline_samples = score["num_samples"]
         meta = load_metadata(baseline_path)
@@ -121,7 +146,7 @@ def main() -> None:
             {k: meta[k] for k in ["trainable_base_model_params"] if k in meta}
         )
     if ttsv_path.exists():
-        score = score_file(ttsv_path)
+        score = score_file(ttsv_path, gold_lookup, args.dataset)
         if baseline_samples is not None and score["num_samples"] != baseline_samples:
             raise ValueError(
                 f"Prediction count mismatch for {args.experiment}: baseline has "

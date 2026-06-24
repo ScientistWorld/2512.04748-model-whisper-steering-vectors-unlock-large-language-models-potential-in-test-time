@@ -178,7 +178,6 @@ def run_inference(args, model: TTSVModel, tokenizer, rows: list[dict], device: t
                     "idx": example.idx,
                     "dataset": example.dataset,
                     "question": example.question,
-                    "gold": example.answer,
                     "prediction_text": text,
                     "response_entropy_mean": float(entropy.detach().cpu()) if math.isfinite(float(entropy.detach().cpu())) else 0.0,
                     "response_tokens_batch": int(token_count.detach().cpu()),

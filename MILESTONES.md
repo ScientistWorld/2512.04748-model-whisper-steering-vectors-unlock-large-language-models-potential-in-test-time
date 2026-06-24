@@ -10,5 +10,11 @@
 - Constraint metrics are satisfied: 30,720 TTSV parameters, zero trainable base-model parameters, and zero labels used during adaptation.
 - `python validate.py --compare` passes with method-independent evaluation reading prediction artifacts.
 
-## Stop Justification
-- Completed at milestone `core_claim`. Higher milestones would require longer runs toward the full 500-example, 20-epoch paper setting and additional benchmark coverage.
+### [2026-06-24 16:35] - core_claim
+- Continuation audit found that the evaluator trusted a `gold` field in method artifacts; fixed it so scoring reloads answers from benchmark files using `(dataset, idx)` and ignores method-supplied labels.
+- Removed gold labels from newly generated method artifacts and updated evaluation documentation accordingly.
+- Standalone `scripts/evaluate.sh` still reproduces the compact core result after the fix: baseline 12.5% versus TTSV 25.0% on 64 MATH500 examples.
+- Prepared a 128-example, 8-epoch MATH500 scale-up job to try to push beyond the compact core claim.
+
+## Next Step
+- Submit the 128-example MATH500 scale-up. Do not claim a milestone above `core_claim` until that job finishes and writes validated scores.
