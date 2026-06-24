@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: core_claim_plus**
 
 ## Progress Log
 
@@ -16,5 +16,11 @@
 - Standalone `scripts/evaluate.sh` still reproduces the compact core result after the fix: baseline 12.5% versus TTSV 25.0% on 64 MATH500 examples.
 - Prepared a 128-example, 8-epoch MATH500 scale-up job to try to push beyond the compact core claim.
 
+### [2026-06-24 17:16] - core_claim_plus
+- Completed the 128-example, 8-epoch MATH500 scale-up.
+- Scored result: baseline 15.625% accuracy versus TTSV 30.46875% accuracy on 128 examples.
+- Absolute improvement is +14.84375 percentage points and relative improvement is +95.0%, while preserving 30,720 TTSV parameters, zero trainable base-model parameters, and zero labels used for adaptation.
+- `python validate.py --compare` passes with the larger scored artifact.
+
 ## Next Step
-- Submit the 128-example MATH500 scale-up. Do not claim a milestone above `core_claim` until that job finishes and writes validated scores.
+- Submit a conservative 160-example MATH500 scale-up. Do not claim a milestone above `core_claim_plus` until a broader benchmark axis or secondary claim succeeds.

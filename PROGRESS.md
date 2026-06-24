@@ -2,7 +2,7 @@
 
 ## What Works
 
-- Continuation audit on 2026-06-24 restored the reset milestone to `core_claim`: method code, artifact-based evaluation, scoring metadata, briefing files, environment files, and scripts are internally consistent and validated.
+- Continuation audit on 2026-06-24 restored the reset milestone to `core_claim`, then the completed 128-example scale-up raised it to `core_claim_plus`: method code, artifact-based evaluation, scoring metadata, briefing files, environment files, and scripts are internally consistent and validated.
 - Paper analysis is complete for the core Qwen2.5-Math-1.5B/MATH500 result.
 - The workspace now contains a real TTSV implementation: a frozen causal LM with a trainable length-20 embedding prefix, entropy-minimization adaptation on sampled unlabeled continuations, and greedy inference with the optimized prefix.
 - MATH500 and AMC23 test files are downloaded into `data/downloads/math_benchmarks/` by `scripts/download.sh`.
@@ -10,7 +10,7 @@
 - The evaluator reads prediction artifacts and writes `scoring/scores.json`; it does not import from `method/`.
 - Continuation audit confirmed the implementation follows the paper and upstream training code rather than a surrogate: frozen base model, prefix embeddings, sampled training generations, entropy loss over non-padding generated tokens, and greedy evaluation are all present.
 - Continuation audit on 2026-06-24 fixed the evaluator so reference answers are loaded from benchmark files by `(dataset, idx)`; method outputs no longer contain or control gold labels.
-- A 64-example MATH500 run demonstrates the core claim directionally: TTSV improves the frozen model while preserving the frozen-base/no-label constraints.
+- A 64-example MATH500 run demonstrates the core claim directionally, and a 128-example scale-up confirms the same effect on a larger slice: TTSV improves the frozen model while preserving the frozen-base/no-label constraints.
 - Packaging audit fixes on 2026-06-24 moved public benchmark downloads under `data/downloads/`, made AMC23 jobs opt-in in `scripts/run.sh`, removed runtime `pip install` fallback from `environment/setup.sh`, and hardened continuation handling for TTSV generation outputs.
 
 ## Results
@@ -80,11 +80,19 @@
   - TTSV: 25.0% on 64 MATH500 examples
   - absolute improvement: +12.5 percentage points
   - relative improvement: +100.0%
+- Scale-up job `857ca185-8a7` completed successfully and is the current scored artifact:
+  - baseline: 15.625% on 128 MATH500 examples
+  - TTSV: 30.46875% on 128 MATH500 examples
+  - absolute improvement: +14.84375 percentage points
+  - relative improvement: +95.0%
+  - TTSV trainable parameters: 30,720
+  - trainable base-model parameters: 0
+  - labels used for adaptation: 0
 
 ## Remaining
 
-- The workspace is complete at `core_claim` with a compact 64-example MATH500 reproduction that fits within the enforced one-hour job limit.
-- Future expansion should run on infrastructure that allows longer than one hour if scaling beyond the completed compact result.
+- The workspace is complete at `core_claim_plus` with a validated 128-example MATH500 reproduction that fits within the enforced one-hour job limit.
+- A conservative 160-example scale-up is queued as the next attempt; future expansion beyond that should run on infrastructure that allows longer than one hour.
 - Full reproduction would continue toward the 500-example MATH500 setting and the paper's 20 adaptation epochs.
 
 ## Issues
@@ -97,7 +105,7 @@
 - A second 256-example, 8-epoch retry also appeared bound by a one-hour timeout and was cancelled before TTSV inference; the evaluator now rejects mismatched baseline/TTSV prediction counts instead of writing misleading scores from partial artifacts.
 - The completed 256-example, 3-epoch retry underperformed the baseline, indicating that the adaptation budget was reduced too aggressively for this scale.
 - A 128-example, 8-epoch restoration attempt was orphaned by the scheduler before inference; the partial artifacts are not scored.
-- `scripts/run.sh` now defaults to the validated 64-example, 5-epoch configuration. Override `TTSV_LIMIT`, `TTSV_EPOCHS`, and generation limits explicitly for future scale-up attempts.
+- `scripts/run.sh` now defaults to a 160-example, 8-epoch scale-up attempt. Override `TTSV_LIMIT`, `TTSV_EPOCHS`, and generation limits explicitly for future scale-up attempts.
 - The cross-distribution transfer attempt did not reproduce the paper's positive transfer claim at 1.5B scale.
 - AMC23-specific adaptation also underperformed the frozen baseline in the reduced 1.5B/40-example setting; future work should spend longer normal-queue jobs on scaling the core MATH500 claim rather than short test-queue AMC23 variants.
 - The default scored target is now only the validated MATH500 core claim. AMC23 artifacts remain documented exploratory outputs but are not included in `scoring/scores.json` because their reduced-scale values are far from the paper's 7B reference numbers.
