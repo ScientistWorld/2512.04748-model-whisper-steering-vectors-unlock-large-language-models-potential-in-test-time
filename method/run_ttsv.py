@@ -52,6 +52,20 @@ def encode(tokenizer, prompts: list[str], max_length: int, device: torch.device)
     ).to(device)
 
 
+def continuation_from_generation(
+    generated: torch.Tensor,
+    prompt_ids: torch.Tensor,
+    max_new_tokens: int,
+) -> torch.Tensor:
+    """Return only newly generated tokens for both HF generation conventions."""
+    prompt_len = prompt_ids.shape[1]
+    if generated.shape[1] >= prompt_len and torch.equal(generated[:, :prompt_len], prompt_ids):
+        return generated[:, prompt_len:]
+    if generated.shape[1] > max_new_tokens and generated.shape[1] > prompt_len:
+        return generated[:, prompt_len:]
+    return generated
+
+
 def load_model(args: argparse.Namespace):
     config = AutoConfig.from_pretrained(args.model_path, local_files_only=True)
     config.use_cache = False
@@ -98,12 +112,13 @@ def adapt_ttsv(args, model: TTSVModel, tokenizer, train_rows: list[dict], device
                     eos_token_id=tokenizer.eos_token_id,
                     use_cache=True,
                 )
-            seq_ids = torch.cat([enc.input_ids, generated], dim=1)
+            continuation = continuation_from_generation(generated, enc.input_ids, args.train_max_new_tokens)
+            seq_ids = torch.cat([enc.input_ids, continuation], dim=1)
             seq_mask = seq_ids.ne(tokenizer.pad_token_id).long()
             logits = model(input_ids=seq_ids, attention_mask=seq_mask).logits
             start = args.prefix_length + enc.input_ids.shape[1]
             response_logits = logits[:, start - 1 : -1, :]
-            response_mask = generated.ne(tokenizer.pad_token_id).float()
+            response_mask = continuation.ne(tokenizer.pad_token_id).float()
             loss, token_count = generated_token_entropy(response_logits, response_mask)
             loss.backward()
             optimizer.step()
@@ -142,7 +157,7 @@ def run_inference(args, model: TTSVModel, tokenizer, rows: list[dict], device: t
             logits = model.base_model(input_ids=generated_full, attention_mask=generated_full.ne(tokenizer.pad_token_id)).logits
             response_logits = logits[:, enc.input_ids.shape[1] - 1 : -1, :]
         else:
-            continuation = model.generate(
+            generated = model.generate(
                 **enc,
                 max_new_tokens=args.eval_max_new_tokens,
                 do_sample=False,
@@ -150,6 +165,7 @@ def run_inference(args, model: TTSVModel, tokenizer, rows: list[dict], device: t
                 eos_token_id=tokenizer.eos_token_id,
                 use_cache=True,
             )
+            continuation = continuation_from_generation(generated, enc.input_ids, args.eval_max_new_tokens)
             seq_ids = torch.cat([enc.input_ids, continuation], dim=1)
             logits = model(input_ids=seq_ids, attention_mask=seq_ids.ne(tokenizer.pad_token_id).long()).logits
             response_logits = logits[:, args.prefix_length + enc.input_ids.shape[1] - 1 : -1, :]

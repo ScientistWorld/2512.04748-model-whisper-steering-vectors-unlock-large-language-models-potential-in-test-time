@@ -6,8 +6,8 @@ from pathlib import Path
 
 
 DATASETS = {
-    "math500": Path("data/math_benchmarks/math500_test.jsonl"),
-    "amc23": Path("data/math_benchmarks/amc23_test.jsonl"),
+    "math500": Path("data/downloads/math_benchmarks/math500_test.jsonl"),
+    "amc23": Path("data/downloads/math_benchmarks/amc23_test.jsonl"),
 }
 
 
@@ -58,4 +58,3 @@ def qwen_math_prompt(question: str) -> str:
         "<|im_end|>\n"
         "<|im_start|>assistant\n"
     )
-

@@ -5,7 +5,7 @@
 set -euo pipefail
 
 cd /home/user
-mkdir -p data/downloads/models data/math_benchmarks
+mkdir -p data/downloads/models data/downloads/math_benchmarks
 
 MODEL_DIR=data/downloads/models/Qwen2.5-Math-1.5B
 mkdir -p "$MODEL_DIR"
@@ -19,10 +19,10 @@ do
   fi
 done
 
-[ -s data/math_benchmarks/math500_test.jsonl ] || \
+[ -s data/downloads/math_benchmarks/math500_test.jsonl ] || \
   curl -L https://huggingface.co/datasets/HuggingFaceH4/MATH-500/resolve/main/test.jsonl \
-    -o data/math_benchmarks/math500_test.jsonl
+    -o data/downloads/math_benchmarks/math500_test.jsonl
 
-[ -s data/math_benchmarks/amc23_test.jsonl ] || \
+[ -s data/downloads/math_benchmarks/amc23_test.jsonl ] || \
   curl -L https://raw.githubusercontent.com/kkkkxy/TTSV/main/Qwen2.5-Eval/evaluation/data/amc23/test.jsonl \
-    -o data/math_benchmarks/amc23_test.jsonl
+    -o data/downloads/math_benchmarks/amc23_test.jsonl

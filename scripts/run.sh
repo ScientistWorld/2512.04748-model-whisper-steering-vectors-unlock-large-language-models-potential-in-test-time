@@ -21,44 +21,46 @@ if [[ "${FORCE_TTSV}" == "1" || ! -f outputs/ttsv_math500/predictions.jsonl ]]; 
   scripts/method.sh
 fi
 
-if [[ ! -f outputs/baseline_amc23_transfer/predictions.jsonl ]]; then
-  python -m method.run_ttsv \
-    --mode baseline \
-    --model-path data/downloads/models/Qwen2.5-Math-1.5B \
-    --dataset amc23 \
-    --limit "${TTSV_AMC23_LIMIT}" \
-    --eval-limit "${TTSV_AMC23_LIMIT}" \
-    --output-dir outputs/baseline_amc23_transfer \
-    --batch-size "${TTSV_BATCH_SIZE}" \
-    --eval-max-new-tokens "${TTSV_EVAL_MAX_NEW_TOKENS}"
-fi
+if [[ "${FORCE_AMC23}" == "1" || "${INCLUDE_AMC23_SCORES:-0}" == "1" ]]; then
+  if [[ ! -f outputs/baseline_amc23_transfer/predictions.jsonl ]]; then
+    python -m method.run_ttsv \
+      --mode baseline \
+      --model-path data/downloads/models/Qwen2.5-Math-1.5B \
+      --dataset amc23 \
+      --limit "${TTSV_AMC23_LIMIT}" \
+      --eval-limit "${TTSV_AMC23_LIMIT}" \
+      --output-dir outputs/baseline_amc23_transfer \
+      --batch-size "${TTSV_BATCH_SIZE}" \
+      --eval-max-new-tokens "${TTSV_EVAL_MAX_NEW_TOKENS}"
+  fi
 
-if [[ ! -f outputs/ttsv_amc23_transfer/predictions.jsonl ]]; then
-  python -m method.run_ttsv \
-    --mode ttsv \
-    --model-path data/downloads/models/Qwen2.5-Math-1.5B \
-    --dataset amc23 \
-    --limit "${TTSV_AMC23_LIMIT}" \
-    --eval-limit "${TTSV_AMC23_LIMIT}" \
-    --output-dir outputs/ttsv_amc23_transfer \
-    --prefix-path checkpoints/ttsv_math500_prefix.pt \
-    --batch-size "${TTSV_BATCH_SIZE}" \
-    --eval-max-new-tokens "${TTSV_EVAL_MAX_NEW_TOKENS}"
-fi
+  if [[ ! -f outputs/ttsv_amc23_transfer/predictions.jsonl ]]; then
+    python -m method.run_ttsv \
+      --mode ttsv \
+      --model-path data/downloads/models/Qwen2.5-Math-1.5B \
+      --dataset amc23 \
+      --limit "${TTSV_AMC23_LIMIT}" \
+      --eval-limit "${TTSV_AMC23_LIMIT}" \
+      --output-dir outputs/ttsv_amc23_transfer \
+      --prefix-path checkpoints/ttsv_math500_prefix.pt \
+      --batch-size "${TTSV_BATCH_SIZE}" \
+      --eval-max-new-tokens "${TTSV_EVAL_MAX_NEW_TOKENS}"
+  fi
 
-if [[ "${FORCE_AMC23}" == "1" || ! -f outputs/ttsv_amc23/predictions.jsonl ]]; then
-  python -m method.run_ttsv \
-    --mode ttsv \
-    --model-path data/downloads/models/Qwen2.5-Math-1.5B \
-    --dataset amc23 \
-    --limit "${TTSV_AMC23_LIMIT}" \
-    --eval-limit "${TTSV_AMC23_LIMIT}" \
-    --output-dir outputs/ttsv_amc23 \
-    --save-prefix checkpoints/ttsv_amc23_prefix.pt \
-    --epochs "${TTSV_EPOCHS}" \
-    --batch-size "${TTSV_BATCH_SIZE}" \
-    --train-max-new-tokens "${TTSV_TRAIN_MAX_NEW_TOKENS}" \
-    --eval-max-new-tokens "${TTSV_EVAL_MAX_NEW_TOKENS}"
+  if [[ "${FORCE_AMC23}" == "1" || ! -f outputs/ttsv_amc23/predictions.jsonl ]]; then
+    python -m method.run_ttsv \
+      --mode ttsv \
+      --model-path data/downloads/models/Qwen2.5-Math-1.5B \
+      --dataset amc23 \
+      --limit "${TTSV_AMC23_LIMIT}" \
+      --eval-limit "${TTSV_AMC23_LIMIT}" \
+      --output-dir outputs/ttsv_amc23 \
+      --save-prefix checkpoints/ttsv_amc23_prefix.pt \
+      --epochs "${TTSV_EPOCHS}" \
+      --batch-size "${TTSV_BATCH_SIZE}" \
+      --train-max-new-tokens "${TTSV_TRAIN_MAX_NEW_TOKENS}" \
+      --eval-max-new-tokens "${TTSV_EVAL_MAX_NEW_TOKENS}"
+  fi
 fi
 
 scripts/evaluate.sh

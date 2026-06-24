@@ -10,6 +10,7 @@
 - The evaluator reads prediction artifacts and writes `scoring/scores.json`; it does not import from `method/`.
 - Continuation audit confirmed the implementation follows the paper and upstream training code rather than a surrogate: frozen base model, prefix embeddings, sampled training generations, entropy loss over non-padding generated tokens, and greedy evaluation are all present.
 - A 64-example MATH500 run demonstrates the core claim directionally: TTSV improves the frozen model while preserving the frozen-base/no-label constraints.
+- Packaging audit fixes on 2026-06-24 moved public benchmark downloads under `data/downloads/`, made AMC23 jobs opt-in in `scripts/run.sh`, removed runtime `pip install` fallback from `environment/setup.sh`, and hardened continuation handling for TTSV generation outputs.
 
 ## Results
 
@@ -94,6 +95,7 @@
 - The cross-distribution transfer attempt did not reproduce the paper's positive transfer claim at 1.5B scale.
 - AMC23-specific adaptation also underperformed the frozen baseline in the reduced 1.5B/40-example setting; future work should spend longer normal-queue jobs on scaling the core MATH500 claim rather than short test-queue AMC23 variants.
 - The default scored target is now only the validated MATH500 core claim. AMC23 artifacts remain documented exploratory outputs but are not included in `scoring/scores.json` because their reduced-scale values are far from the paper's 7B reference numbers.
+- The public MATH500 and AMC23 files are no longer tracked directly; `scripts/download.sh` repopulates them under `data/downloads/math_benchmarks/` before compute jobs.
 
 ## Deviations from Paper
 
