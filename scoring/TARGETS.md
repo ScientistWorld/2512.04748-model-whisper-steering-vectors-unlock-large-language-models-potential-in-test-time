@@ -4,6 +4,7 @@ Optimize `accuracy` in the scored math reasoning experiments while preserving th
 
 - `math500_qwen25_math_1_5b`
 - `amc23_transfer_qwen25_math_1_5b`
+- `amc23_qwen25_math_1_5b`
 
 Required reported metrics:
 

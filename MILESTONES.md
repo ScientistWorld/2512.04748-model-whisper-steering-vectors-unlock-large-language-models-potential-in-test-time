@@ -35,4 +35,9 @@
 - The transfer result was negative at 1.5B scale: 15.0% AMC23 baseline versus 7.5% with the MATH500-trained prefix.
 - Milestone remains `core_claim`; the next job tests AMC23-specific TTSV adaptation with the same paper algorithm.
 
+### [2026-06-24 12:08] - core_claim
+- Job `4f723216-a0b` completed successfully and validation passed with all three scored experiments.
+- AMC23-specific adaptation was negative at this reduced scale: 15.0% frozen baseline versus 5.0% with an AMC23-optimized TTSV prefix.
+- Milestone remains `core_claim`; the next job scales the central MATH500 experiment to 256 examples.
+
 ## Stop Justification

@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: core_claim
-notes: "Validate the repaired scoring schema and run AMC23-specific TTSV adaptation using the same label-free entropy objective; reuse completed MATH500 and AMC23 baseline/transfer artifacts where present."
+notes: "Scale the core MATH500 reproduction to 256 examples with the same TTSV procedure; reuse completed AMC23 artifacts and skip AMC retraining unless missing."
