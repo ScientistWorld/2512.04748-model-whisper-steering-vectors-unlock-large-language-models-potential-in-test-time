@@ -40,6 +40,12 @@
 - Updated `scoring/TARGETS.md` to require those guardrail metrics alongside the primary benefit and frozen-base/no-label constraint metrics.
 - `bash scripts/evaluate.sh`, `bash scripts/evaluate_train.sh`, `bash scripts/evaluate_test.sh`, and `python validate.py --compare` pass.
 
+### [2026-06-24 18:31] - core_claim_plus
+- Final verification preserved the `core_claim_plus` milestone.
+- Renamed the scored compact-adaptation constraint from the implementation-specific key to `trainable_adaptation_params` across reference, scores, and gym-facing docs.
+- Verified all URLs in `scripts/download.sh` return HTTP 200 and confirmed there are no committed `shared/` path references.
+- `bash scripts/evaluate.sh`, `bash scripts/evaluate_train.sh`, `bash scripts/evaluate_test.sh`, and `python validate.py --compare` pass after the scoring schema cleanup.
+
 ## Next Step
 - Stop at `core_claim_plus`. The 160-example attempt was cancelled because progress at 20 minutes made completion before the one-hour scheduler timeout unlikely.
 

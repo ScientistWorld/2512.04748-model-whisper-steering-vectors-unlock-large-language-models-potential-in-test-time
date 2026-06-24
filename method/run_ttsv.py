@@ -210,6 +210,7 @@ def main() -> None:
         "model_path": args.model_path,
         "prefix_length": args.prefix_length,
         "hidden_size": model.hidden_size,
+        "trainable_adaptation_params": ttsv_params,
         "trainable_ttsv_params": ttsv_params,
         "trainable_base_model_params": trainable_base_params,
         "uses_labels_for_adaptation": False,

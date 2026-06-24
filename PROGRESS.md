@@ -14,6 +14,7 @@
 - Packaging audit fixes on 2026-06-24 moved public benchmark downloads under `data/downloads/`, made AMC23 jobs opt-in in `scripts/run.sh`, removed runtime `pip install` fallback from `environment/setup.sh`, and hardened continuation handling for TTSV generation outputs.
 - Final packaging hardening on 2026-06-24 made `scripts/run.sh` regenerate baseline and TTSV artifacts before scoring, removed artifact-supplied gold fallbacks from split evaluators, and made canonical scoring require matching `(dataset, idx)` keys between baseline and candidate outputs.
 - Final scoring audit on 2026-06-24 confirmed the implementation is the paper's actual TTSV procedure and extended canonical `scoring/scores.json` to include the same guardrail metrics declared in `reference.json` and `TARGETS.md`.
+- Final verification on 2026-06-24 preserved `core_claim_plus`, checked every `scripts/download.sh` URL with `curl -I -L`, and renamed the public compact-adaptation constraint to the method-agnostic `trainable_adaptation_params`.
 
 ## Results
 
@@ -94,6 +95,7 @@
   - TTSV trainable parameters: 30,720
   - trainable base-model parameters: 0
   - labels used for adaptation: 0
+- Final verification regenerated `scoring/scores.json`, `scoring/scores_train.json`, and `scoring/scores_test.json` with the same reproduced numbers and the generic `trainable_adaptation_params` constraint key.
 
 ## Remaining
 

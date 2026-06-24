@@ -157,6 +157,19 @@ def load_metadata(path: Path) -> dict:
     return {}
 
 
+def trainable_adaptation_params(meta: dict) -> float:
+    if "trainable_adaptation_params" in meta:
+        return float(meta["trainable_adaptation_params"])
+    for key, value in meta.items():
+        if (
+            key.startswith("trainable_")
+            and key.endswith("_params")
+            and key != "trainable_base_model_params"
+        ):
+            return float(value)
+    return 0.0
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate math prediction artifacts.")
     parser.add_argument("--baseline", default="outputs/baseline_math500/predictions.jsonl")
@@ -205,7 +218,7 @@ def main() -> None:
             "answer_extraction_rate": score["answer_extraction_rate"],
             "unique_answer_rate": score["unique_answer_rate"],
             "num_samples": score["num_samples"],
-            "trainable_ttsv_params": 0,
+            "trainable_adaptation_params": trainable_adaptation_params(meta),
             "trainable_base_model_params": 0,
             "uses_labels_for_adaptation": 0,
         }
@@ -254,7 +267,7 @@ def main() -> None:
             "answer_extraction_rate": score["answer_extraction_rate"],
             "unique_answer_rate": score["unique_answer_rate"],
             "num_samples": score["num_samples"],
-            "trainable_ttsv_params": float(meta.get("trainable_ttsv_params", 0)),
+            "trainable_adaptation_params": trainable_adaptation_params(meta),
             "trainable_base_model_params": float(meta.get("trainable_base_model_params", 0)),
             "uses_labels_for_adaptation": float(meta.get("uses_labels_for_adaptation", 0)),
         }

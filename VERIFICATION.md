@@ -2,27 +2,26 @@
 
 ## Initial Assessment
 
-The workspace started at `core_claim_plus` with a completed 128-example MATH500 reproduction: frozen Qwen2.5-Math-1.5B baseline at 16.40625% accuracy and the paper method artifact at 30.46875%, preserving the label-free and frozen-base constraints. The claimed milestone is justified by the existing artifacts and by `python validate.py --compare`.
+The workspace started at `core_claim_plus` with a completed 128-example MATH500 reproduction: frozen Qwen2.5-Math-1.5B baseline at 16.40625% accuracy and the paper method artifact at 30.46875%, with zero trainable base-model parameters and no label use during adaptation. The claimed milestone is justified by the artifacts and by `python validate.py --compare`.
 
 ## Issues Found
 
-- Minor: `scoring/EXPERIMENTS.md`, `scoring/CONSTRAINTS.md`, and `scoring/DIRECTION.md` used method-specific wording in files intended for future gym users.
-- Minor: `scripts/evaluate.sh` exposed only a method-specific environment variable for the candidate prediction artifact, even though the evaluator itself is artifact-based and reusable.
-- Cosmetic: transient `__pycache__/` directories were present after local validation.
+- Minor: the compact adaptation-size constraint was exposed as `trainable_ttsv_params` in public scoring files. That name leaked the implementation into files future from-scratch agents use to understand the target.
+- Cosmetic/system: `README.md`, `manifest.json`, and `trajectory/` are pre-existing system-managed dirty paths in this live workspace. `README.md` and `manifest.json` are mounted character devices, and `trajectory/` contains deleted run logs. They were left untouched because they are outside the gym deliverables and were not introduced by this verification.
 
 ## Fixes Applied
 
-- Reworded the gym-facing scoring documents so they describe the benchmark, constraints, and allowed research direction without exposing the paper's specific mechanism.
-- Added a generic `CANDIDATE_PREDICTIONS` path in `scripts/evaluate.sh` and a `--candidate` alias in `eval/math_eval.py`, while keeping the previous names as backwards-compatible aliases.
-- Removed transient Python bytecode cache directories after verification.
+- Renamed the scored constraint to `trainable_adaptation_params` in `scoring/reference.json`, `scoring/scores.json`, `scoring/scores_train.json`, `scoring/scores_test.json`, `scoring/TARGETS.md`, and `scoring/CONSTRAINTS.md`.
+- Updated `eval/` to emit the generic metric while still reading existing artifacts generically, and updated the method metadata to write `trainable_adaptation_params` for fresh runs.
+- Regenerated canonical, train, and test scores through the evaluator scripts.
 
 ## Final Judgment
 
-The workspace is ready to serve as a research gym. Problem/solution separation is clean: `eval/` and `data/` do not import from `method/`, evaluation reads prediction artifacts rather than rerunning the method, and committed code has no `shared/` paths. `scripts/download.sh` is self-contained, its URLs were checked with `curl -I -L` and returned HTTP 200, and train/test split scoring is wired to enumerate method artifacts with matching method keys across slices.
+The workspace is ready to serve as a research gym. Problem/solution separation is intact: `eval/` and `data/` do not import from `method/`, evaluation reads prediction artifacts rather than rerunning the method, and committed method/eval/script/data code has no `shared/` paths. The method-agnostic docs now describe the task, metrics, constraints, and allowed direction without exposing the paper's mechanism.
 
 Validation run:
 
-- `bash -n scripts/download.sh scripts/evaluate.sh scripts/evaluate_train.sh scripts/evaluate_test.sh scripts/reproduce.sh scripts/run.sh scripts/method.sh scripts/baseline.sh`
+- `curl -I -L --max-time 15` returned HTTP 200 for every URL in `scripts/download.sh`.
 - `bash scripts/evaluate.sh`
 - `bash scripts/evaluate_train.sh`
 - `bash scripts/evaluate_test.sh`

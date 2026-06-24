@@ -96,6 +96,19 @@ def load_metadata(prediction_path: Path) -> dict:
     return {}
 
 
+def trainable_adaptation_params(meta: dict) -> float:
+    if "trainable_adaptation_params" in meta:
+        return float(meta["trainable_adaptation_params"])
+    for key, value in meta.items():
+        if (
+            key.startswith("trainable_")
+            and key.endswith("_params")
+            and key != "trainable_base_model_params"
+        ):
+            return float(value)
+    return 0.0
+
+
 def stable_split_key(row: dict, default_dataset: str) -> str:
     dataset = str(row.get("dataset") or default_dataset)
     return f"{dataset}:{int(row['idx'])}"
@@ -302,7 +315,7 @@ def result_metrics(score: dict, meta: dict, baseline_score: dict | None) -> dict
         "answer_extraction_rate": score["answer_extraction_rate"],
         "unique_answer_rate": score["unique_answer_rate"],
         "num_samples": score["num_samples"],
-        "trainable_ttsv_params": float(meta.get("trainable_ttsv_params", 0)),
+        "trainable_adaptation_params": trainable_adaptation_params(meta),
         "trainable_base_model_params": float(meta.get("trainable_base_model_params", 0)),
         "uses_labels_for_adaptation": float(meta.get("uses_labels_for_adaptation", 0)),
     }

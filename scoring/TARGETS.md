@@ -16,7 +16,7 @@ Required reported metrics:
 - `answer_extraction_rate`
 - `unique_answer_rate`
 - `num_samples`
-- `trainable_ttsv_params`
+- `trainable_adaptation_params`
 - `trainable_base_model_params`
 - `uses_labels_for_adaptation`
 
