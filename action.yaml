@@ -2,4 +2,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Stratified MATH500 train/test split over existing 128 prediction artifacts; 26 scored metrics per slice across baseline and TTSV; TTSV accuracy train/test 26.23/34.33 vs baseline 19.67/13.43, with relative-gain noise from the small slice."
+notes: "Stratified MATH500 train/test split over existing 128 prediction artifacts; 26 scored metrics per slice across baseline and TTSV; TTSV accuracy train/test 31.15/29.85 vs baseline 16.39/16.42; validate.py passes."

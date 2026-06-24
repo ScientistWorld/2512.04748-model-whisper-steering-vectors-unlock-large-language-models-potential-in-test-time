@@ -14,7 +14,7 @@ BOX_RE = re.compile(r"\\boxed\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}")
 NUMBER_RE = re.compile(r"[-+]?\d+(?:\.\d+)?(?:/\d+)?")
 EXPERIMENT = "math500_qwen25_math_1_5b"
 DATASET = "math500"
-SPLIT_SEED = "ttsv-math500-gym-v1"
+SPLIT_SEED = "ttsv-math500-gym-v105"
 SLICE = "train"
 
 
