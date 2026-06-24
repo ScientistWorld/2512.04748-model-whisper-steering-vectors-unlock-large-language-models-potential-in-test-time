@@ -28,6 +28,12 @@
 - Evaluators now load references only from benchmark files and canonical scoring rejects mismatched baseline/candidate example keys.
 - `python validate.py --compare` passes after these packaging fixes.
 
+### [2026-06-24 18:19] - core_claim_plus
+- Final verification preserved the `core_claim_plus` milestone.
+- Confirmed download URLs return HTTP 200, committed code has no `shared/` paths, and `eval/`/`data/` do not import from `method/`.
+- Reworded gym-facing scoring documents to remove method-specific details and made `scripts/evaluate.sh` accept a generic candidate prediction artifact.
+- `bash scripts/evaluate.sh`, both split evaluators, and `python validate.py --compare` pass.
+
 ## Next Step
 - Stop at `core_claim_plus`. The 160-example attempt was cancelled because progress at 20 minutes made completion before the one-hour scheduler timeout unlikely.
 

@@ -113,9 +113,15 @@ def load_metadata(path: Path) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Evaluate TTSV math output artifacts.")
+    parser = argparse.ArgumentParser(description="Evaluate math prediction artifacts.")
     parser.add_argument("--baseline", default="outputs/baseline_math500/predictions.jsonl")
-    parser.add_argument("--ttsv", default="outputs/ttsv_math500/predictions.jsonl")
+    parser.add_argument(
+        "--ttsv",
+        "--candidate",
+        dest="candidate",
+        default="outputs/ttsv_math500/predictions.jsonl",
+        help="Candidate predictions.jsonl artifact. --ttsv is kept as a backwards-compatible alias.",
+    )
     parser.add_argument("--experiment", default="math500_qwen25_math_1_5b")
     parser.add_argument("--dataset", default="math500")
     parser.add_argument("--output", default="scoring/scores.json")
@@ -129,7 +135,7 @@ def main() -> None:
     args = parser.parse_args()
 
     baseline_path = Path(args.baseline)
-    ttsv_path = Path(args.ttsv)
+    candidate_path = Path(args.candidate)
     gold_lookup = build_gold_lookup()
     results = {}
     baseline_accuracy = None
@@ -151,12 +157,12 @@ def main() -> None:
         results[args.baseline_name].update(
             {k: meta[k] for k in ["trainable_base_model_params"] if k in meta}
         )
-    if ttsv_path.exists():
-        score = score_file(ttsv_path, gold_lookup, args.dataset)
+    if candidate_path.exists():
+        score = score_file(candidate_path, gold_lookup, args.dataset)
         if baseline_samples is not None and score["num_samples"] != baseline_samples:
             raise ValueError(
                 f"Prediction count mismatch for {args.experiment}: baseline has "
-                f"{baseline_samples} samples but TTSV has {score['num_samples']}. "
+                f"{baseline_samples} samples but candidate has {score['num_samples']}. "
                 "Regenerate matching artifacts before scoring."
             )
         if baseline_path.exists():
@@ -169,7 +175,7 @@ def main() -> None:
                     f"missing from candidate={missing}, extra in candidate={extra}. "
                     "Regenerate matching artifacts before scoring."
                 )
-        meta = load_metadata(ttsv_path)
+        meta = load_metadata(candidate_path)
         improvement = score["accuracy"] - baseline_accuracy if baseline_accuracy is not None else 0.0
         relative_gain = 100.0 * improvement / baseline_accuracy if baseline_accuracy else 0.0
         results[args.candidate_name] = {
