@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-cd /home/user
-export PYTHONPATH="/home/user${PYTHONPATH:+:${PYTHONPATH}}"
+cd "$(dirname "$0")/.."
+export PYTHONPATH="$PWD${PYTHONPATH:+:${PYTHONPATH}}"
 
 args=(
   --output-root "${OUTPUT_ROOT:-outputs}"

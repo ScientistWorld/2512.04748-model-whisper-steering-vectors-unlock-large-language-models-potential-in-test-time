@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-cd /home/user
+cd "$(dirname "$0")/.."
 python -m eval.math_eval \
   --baseline "${BASELINE_PREDICTIONS:-outputs/baseline_math500/predictions.jsonl}" \
   --ttsv "${TTSV_PREDICTIONS:-outputs/ttsv_math500/predictions.jsonl}" \

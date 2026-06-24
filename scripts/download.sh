@@ -4,7 +4,7 @@
 
 set -euo pipefail
 
-cd /home/user
+cd "$(dirname "$0")/.."
 mkdir -p data/downloads/models data/downloads/math_benchmarks
 
 MODEL_DIR=data/downloads/models/Qwen2.5-Math-1.5B

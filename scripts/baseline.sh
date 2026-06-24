@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-cd /home/user
+cd "$(dirname "$0")/.."
 python -m method.run_ttsv \
   --mode baseline \
   --model-path data/downloads/models/Qwen2.5-Math-1.5B \
