@@ -1,15 +1,7 @@
 # Evaluation
 
-How success is measured. Describe only the metrics, targets, and evaluation procedure — do NOT describe the paper's method or how they achieved these results. Think of this as a general evaluation protocal for other scientists trying to solve the same problem, where they should not see this paper's solution.
+Evaluation reads method output artifacts, not method code. Each prediction JSONL row must include `prediction_text` and `gold`; optional metadata includes response entropy and method name.
 
-## Metrics
+The primary benefit metric is exact-answer accuracy after extracting the final boxed answer or final number from the model output. Constraint metrics check that test-time adaptation remains lightweight and label-free: trainable base-model parameters must remain zero, and gold labels must not be used during adaptation.
 
-<!-- What metrics are used? How are they computed? What does higher/lower mean? -->
-
-## Baselines and Targets
-
-<!-- What performance levels exist as reference points? Include the paper's reported numbers as targets, and any standard baselines. A scientist agent should know what "good" looks like. -->
-
-## Evaluation Protocol
-
-<!-- How should evaluation be run? What data split, what conditions? Any important details about how to compare fairly (e.g., fixed seeds, specific test sets, averaging over runs). -->
+The main comparison is Qwen2.5-Math-1.5B on MATH500, matching the paper's Table 2. The reusable evaluator is `scripts/evaluate.sh`, which writes `scoring/scores.json`.

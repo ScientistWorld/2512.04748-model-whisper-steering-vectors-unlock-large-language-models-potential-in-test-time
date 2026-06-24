@@ -1,20 +1,15 @@
 #!/bin/bash
-# Example job script submitted via the end-of-turn YAML block.
-#
-# This runs inside the compute container with:
-#   - Your workspace mounted at /home/user
-#   - GPU(s) available
-#   - No internet access
-#
-# Make sure all data, code, and dependencies are already in the
-# workspace or baked into the container before submitting.
-
-set -e
+set -euo pipefail
 
 cd /home/user
+export TTSV_LIMIT="${TTSV_LIMIT:-8}"
+export TTSV_EVAL_LIMIT="${TTSV_EVAL_LIMIT:-8}"
+export TTSV_EPOCHS="${TTSV_EPOCHS:-1}"
+export TTSV_BATCH_SIZE="${TTSV_BATCH_SIZE:-1}"
+export TTSV_TRAIN_MAX_NEW_TOKENS="${TTSV_TRAIN_MAX_NEW_TOKENS:-32}"
+export TTSV_EVAL_MAX_NEW_TOKENS="${TTSV_EVAL_MAX_NEW_TOKENS:-128}"
 
-# Example: train a model
-python method/train.py --epochs 10 --lr 0.001
-
-# Example: evaluate
-bash scripts/evaluate.sh checkpoints/best.pt
+scripts/baseline.sh
+scripts/method.sh
+scripts/evaluate.sh
+python validate.py --compare

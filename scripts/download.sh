@@ -1,30 +1,28 @@
 #!/bin/bash
-# Download all data and models needed for this environment.
-#
-# Run on a node with internet access BEFORE building the container
-# or submitting compute jobs.
-#
-# This script should be idempotent — safe to run multiple times.
-# It should skip files that already exist.
-#
-# Update the storage estimate below as you add downloads.
-#
-# Estimated total download size: TODO GB
-# Estimated disk usage after extraction: TODO GB
-#
-# During reproduction, prefer downloading to shared directories
-# (shared/datasets/, shared/models/) so other papers can reuse them.
-# You do not need to run this script during reproduction — it exists
-# for future portability. Write it to download to workspace-local
-# paths (data/, checkpoints/) instead of the shared directories
-# so a future user with just the workspace can run this script and get everything they need.
+# Estimated downloads: Qwen2.5-Math-1.5B model ~3.2 GB plus small math data files <5 MB.
+# Disk usage after extraction/cache: ~3.5 GB in data/downloads/.
 
-set -e
+set -euo pipefail
 
-cd "$(dirname "$0")"
+cd /home/user
+mkdir -p data/downloads/models data/math_benchmarks
 
-# TODO: implement downloads
-# Examples:
-#   wget -nc https://example.com/dataset.tar.gz -P data/
-#   python -c "from huggingface_hub import snapshot_download; snapshot_download('model/name', local_dir='checkpoints/')"
-#   huggingface-cli download Qwen/Qwen3-1.7B --local-dir /checkpoints/Qwen3-1.7B
+MODEL_DIR=data/downloads/models/Qwen2.5-Math-1.5B
+mkdir -p "$MODEL_DIR"
+for file in \
+  .gitattributes LICENSE README.md config.json generation_config.json \
+  merges.txt tokenizer.json tokenizer_config.json vocab.json model.safetensors
+do
+  if [ ! -s "$MODEL_DIR/$file" ]; then
+    curl -L -C - "https://huggingface.co/Qwen/Qwen2.5-Math-1.5B/resolve/main/$file" \
+      -o "$MODEL_DIR/$file"
+  fi
+done
+
+[ -s data/math_benchmarks/math500_test.jsonl ] || \
+  curl -L https://huggingface.co/datasets/HuggingFaceH4/MATH-500/resolve/main/test.jsonl \
+    -o data/math_benchmarks/math500_test.jsonl
+
+[ -s data/math_benchmarks/amc23_test.jsonl ] || \
+  curl -L https://raw.githubusercontent.com/kkkkxy/TTSV/main/Qwen2.5-Eval/evaluation/data/amc23/test.jsonl \
+    -o data/math_benchmarks/amc23_test.jsonl

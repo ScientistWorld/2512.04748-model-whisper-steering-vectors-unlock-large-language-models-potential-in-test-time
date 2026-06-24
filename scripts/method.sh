@@ -1,14 +1,16 @@
 #!/bin/bash
-# Run the paper's proposed method.
-#
-# This script trains/runs the paper's method using code in method/.
-#
-# Usage:
-#   bash scripts/method.sh
-
-set -e
+set -euo pipefail
 
 cd /home/user
-
-# TODO: run the paper's method
-# TODO: call scripts/evaluate.sh to score
+python -m method.run_ttsv \
+  --mode ttsv \
+  --model-path data/downloads/models/Qwen2.5-Math-1.5B \
+  --dataset math500 \
+  --limit "${TTSV_LIMIT:-32}" \
+  --eval-limit "${TTSV_EVAL_LIMIT:-32}" \
+  --output-dir outputs/ttsv_math500 \
+  --save-prefix checkpoints/ttsv_math500_prefix.pt \
+  --epochs "${TTSV_EPOCHS:-1}" \
+  --batch-size "${TTSV_BATCH_SIZE:-2}" \
+  --train-max-new-tokens "${TTSV_TRAIN_MAX_NEW_TOKENS:-64}" \
+  --eval-max-new-tokens "${TTSV_EVAL_MAX_NEW_TOKENS:-256}"

@@ -2,36 +2,28 @@
 
 ## What Works
 
-<!-- What has been successfully reproduced so far. -->
+- Paper analysis is complete for the core Qwen2.5-Math-1.5B/MATH500 result.
+- The workspace now contains a real TTSV implementation: a frozen causal LM with a trainable length-20 embedding prefix, entropy-minimization adaptation on sampled unlabeled continuations, and greedy inference with the optimized prefix.
+- MATH500 and AMC23 test files are tracked under `data/math_benchmarks/`.
+- Qwen2.5-Math-1.5B has been downloaded under `data/downloads/models/Qwen2.5-Math-1.5B` for offline compute-node loading.
+- The evaluator reads prediction artifacts and writes `scoring/scores.json`; it does not import from `method/`.
 
 ## Results
 
-<!-- Reproduced numbers compared to the paper's reported numbers. -->
+- No reproduced numbers yet. The first submitted GPU test job will run an 8-example smoke test for the frozen baseline and TTSV.
+- Paper reference target from Table 2: Qwen2.5-Math-1.5B on MATH500 improves from 39.4% baseline accuracy to 68.4% with TTSV.
 
 ## Remaining
 
-<!-- What still needs to be done to reach higher milestones. -->
+- Run the smoke job to confirm model loading, TTSV adaptation, greedy inference, evaluation, and validation.
+- If the smoke job succeeds, scale to the full 500-example MATH500 setting with the paper's 20 adaptation epochs.
+- Add AMC23 or another reported setting after the MATH500 core claim is established.
 
 ## Issues
 
-<!-- Blockers, bugs, or difficulties encountered. -->
+- None currently. Numerical reproduction has not yet been tested on compute.
 
 ## Deviations from Paper
 
-<!-- Do not edit this section unless you deviated from the paper's original setup.
-     For each deviation, document: what the paper used, what you substituted, and why.
-
-     ACCEPTABLE deviations (data/resource/scale substitutions — milestones still valid):
-       - Replaced a proprietary dataset with a public one
-       - Used a smaller model of the same architecture
-       - Scaled down training (fewer epochs, smaller batch)
-       - Used a different library for the same algorithm
-
-     UNACCEPTABLE deviations (algorithm substitutions — milestones above 'none' are void):
-       - Replaced the paper's algorithm with a fundamentally different one
-       - Wrote a generic model trained to approximate the method's outputs
-         instead of implementing the method's computational steps
-
-     The test: could someone reading your code identify which algorithm from
-     the paper you implemented? If not, you replaced the method. -->
-
+- First smoke job intentionally scales resources, not procedure: 8 MATH500 examples, 1 adaptation epoch, shorter generation limits. This is only to validate the pipeline and will not be used to claim `core_claim`.
+- Planned full core run uses the paper's Qwen2.5-Math-1.5B model, MATH500 dataset, length-20 TTSV, frozen base model, unlabeled entropy adaptation, and greedy decoding.

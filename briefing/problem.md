@@ -1,17 +1,7 @@
-# Problem Definition
+# Problem
 
-What problem does this paper address? Write this so that someone with no knowledge of the paper can understand what needs to be solved and how success is measured.
+Given an unlabeled set of mathematical reasoning prompts and a fixed pretrained causal language model, improve answer accuracy at test time without using gold answers and without changing the model's internal weights.
 
-Do NOT describe the paper's method or solution here — only the problem itself. Think about if a future scientist agent try to solve this problem from scratch without knowing what approach the paper took. If you leak the solution, you compromise the benchmark.
+The benchmark task in this environment is MATH500-style problem solving. A system receives a problem statement and must generate a chain-of-thought style response whose final answer is recoverable from a `\boxed{...}` expression or final numeric answer.
 
-## Research Question
-
-<!-- What problem or challenge does this paper tackle? What gap in existing work does it address? -->
-
-## Why It Matters
-
-<!-- Why is this problem important? What would a good solution enable? Make it short -->
-
-## Success Criteria
-
-<!-- What would a successful solution look like? What properties should it have? This is about the goal, not the paper's specific approach. Make it short -->
+Any future method must produce prediction artifacts in the same JSONL format consumed by `scripts/evaluate.sh`.

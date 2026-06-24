@@ -1,0 +1,130 @@
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from fractions import Fraction
+from pathlib import Path
+
+
+BOX_RE = re.compile(r"\\boxed\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}")
+NUMBER_RE = re.compile(r"[-+]?\d+(?:\.\d+)?(?:/\d+)?")
+
+
+def normalize_answer(text: str) -> str:
+    text = str(text).strip()
+    text = text.replace("\\left", "").replace("\\right", "")
+    text = text.replace("$", "").replace(",", "")
+    text = re.sub(r"\s+", "", text)
+    text = text.strip(".")
+    return text
+
+
+def last_boxed_or_number(text: str) -> str:
+    text = str(text)
+    boxes = BOX_RE.findall(text)
+    if boxes:
+        return normalize_answer(boxes[-1])
+    numbers = NUMBER_RE.findall(text)
+    if numbers:
+        return normalize_answer(numbers[-1])
+    return normalize_answer(text[-80:])
+
+
+def numeric_value(text: str) -> float | None:
+    text = normalize_answer(text)
+    frac_match = re.fullmatch(r"\\frac\{?([-+]?\d+)\}?\{?([-+]?\d+)\}?", text)
+    if frac_match:
+        den = int(frac_match.group(2))
+        return int(frac_match.group(1)) / den if den else None
+    try:
+        return float(Fraction(text))
+    except Exception:
+        pass
+    try:
+        return float(text)
+    except Exception:
+        return None
+
+
+def answers_equal(prediction: str, gold: str) -> bool:
+    pred = last_boxed_or_number(prediction)
+    gold_norm = normalize_answer(gold)
+    if pred == gold_norm:
+        return True
+    pred_num = numeric_value(pred)
+    gold_num = numeric_value(gold_norm)
+    if pred_num is not None and gold_num is not None:
+        return abs(pred_num - gold_num) <= 1e-6
+    return pred.lower() == gold_norm.lower()
+
+
+def score_file(path: Path) -> dict:
+    total = 0
+    correct = 0
+    entropies = []
+    with path.open("r", encoding="utf-8") as handle:
+        for line in handle:
+            row = json.loads(line)
+            total += 1
+            correct += int(answers_equal(row.get("prediction_text", ""), row.get("gold", "")))
+            if "response_entropy_mean" in row:
+                entropies.append(float(row["response_entropy_mean"]))
+    return {
+        "accuracy": 100.0 * correct / total if total else 0.0,
+        "num_samples": total,
+        "correct": correct,
+        "mean_response_entropy": sum(entropies) / len(entropies) if entropies else 0.0,
+    }
+
+
+def load_metadata(path: Path) -> dict:
+    meta_path = path.parent / "metadata.json"
+    if meta_path.exists():
+        return json.loads(meta_path.read_text(encoding="utf-8"))
+    return {}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Evaluate TTSV math output artifacts.")
+    parser.add_argument("--baseline", default="outputs/baseline_math500/predictions.jsonl")
+    parser.add_argument("--ttsv", default="outputs/ttsv_math500/predictions.jsonl")
+    parser.add_argument("--experiment", default="math500_qwen25_math_1_5b")
+    parser.add_argument("--output", default="scoring/scores.json")
+    args = parser.parse_args()
+
+    baseline_path = Path(args.baseline)
+    ttsv_path = Path(args.ttsv)
+    results = {}
+    if baseline_path.exists():
+        score = score_file(baseline_path)
+        meta = load_metadata(baseline_path)
+        results["qwen2_5_math_1_5b_baseline"] = {
+            "accuracy": score["accuracy"],
+            "num_samples": score["num_samples"],
+            "trainable_ttsv_params": 0,
+            "trainable_base_model_params": 0,
+            "uses_labels_for_adaptation": 0,
+        }
+        results["qwen2_5_math_1_5b_baseline"].update(
+            {k: meta[k] for k in ["trainable_base_model_params"] if k in meta}
+        )
+    if ttsv_path.exists():
+        score = score_file(ttsv_path)
+        meta = load_metadata(ttsv_path)
+        results["qwen2_5_math_1_5b_ttsv"] = {
+            "accuracy": score["accuracy"],
+            "num_samples": score["num_samples"],
+            "trainable_ttsv_params": float(meta.get("trainable_ttsv_params", 0)),
+            "trainable_base_model_params": float(meta.get("trainable_base_model_params", 0)),
+            "uses_labels_for_adaptation": float(meta.get("uses_labels_for_adaptation", 0)),
+        }
+    scores = {"experiments": {args.experiment: {"results": results}}}
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(scores, indent=2), encoding="utf-8")
+    print(json.dumps(scores, indent=2))
+
+
+if __name__ == "__main__":
+    main()
