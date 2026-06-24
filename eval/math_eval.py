@@ -91,6 +91,11 @@ def main() -> None:
     parser.add_argument("--ttsv", default="outputs/ttsv_math500/predictions.jsonl")
     parser.add_argument("--experiment", default="math500_qwen25_math_1_5b")
     parser.add_argument("--output", default="scoring/scores.json")
+    parser.add_argument(
+        "--merge-existing",
+        action="store_true",
+        help="Merge this experiment into an existing scores.json instead of replacing it.",
+    )
     args = parser.parse_args()
 
     baseline_path = Path(args.baseline)
@@ -119,9 +124,14 @@ def main() -> None:
             "trainable_base_model_params": float(meta.get("trainable_base_model_params", 0)),
             "uses_labels_for_adaptation": float(meta.get("uses_labels_for_adaptation", 0)),
         }
-    scores = {"experiments": {args.experiment: {"results": results}}}
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
+    if args.merge_existing and out.exists():
+        scores = json.loads(out.read_text(encoding="utf-8"))
+        scores.setdefault("experiments", {})
+    else:
+        scores = {"experiments": {}}
+    scores["experiments"][args.experiment] = {"results": results}
     out.write_text(json.dumps(scores, indent=2), encoding="utf-8")
     print(json.dumps(scores, indent=2))
 

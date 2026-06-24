@@ -25,4 +25,9 @@
 - On a 64-example MATH500 subset, the frozen Qwen2.5-Math-1.5B baseline scored 12.5% and the TTSV-adapted model scored 21.875%.
 - The run preserved the paper's core constraints: only the 30,720-parameter steering prefix was trainable, the base model stayed frozen, and no answer labels were used during adaptation.
 
+### [2026-06-24 11:00] - core_claim
+- Job `feb10416-bcd` completed successfully on one GPU.
+- Scaling to 128 MATH500 examples improved the reproduced comparison to 15.625% baseline versus 30.46875% with TTSV.
+- This strengthens the core claim on a larger subset but remains the same benchmark setting, so `core_claim_plus` is reserved for the next cross-benchmark transfer run.
+
 ## Stop Justification

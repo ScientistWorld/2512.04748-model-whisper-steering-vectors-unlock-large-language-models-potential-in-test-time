@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: core_claim
-notes: "Scale TTSV MATH500 reproduction to 128 examples, 8 epochs, 256-token sampled adaptation, and 1024-token greedy evaluation to strengthen the core claim."
+notes: "Run MATH500 reproduction plus AMC23 transfer evaluation: train the MATH500 TTSV prefix, apply the saved prefix to AMC23 without AMC23 re-optimization, and merge both scores."
