@@ -2,6 +2,7 @@
 
 ## What Works
 
+- Continuation audit on 2026-06-24 restored the reset milestone to `core_claim`: method code, artifact-based evaluation, scoring metadata, briefing files, environment files, and scripts are internally consistent and validated.
 - Paper analysis is complete for the core Qwen2.5-Math-1.5B/MATH500 result.
 - The workspace now contains a real TTSV implementation: a frozen causal LM with a trainable length-20 embedding prefix, entropy-minimization adaptation on sampled unlabeled continuations, and greedy inference with the optimized prefix.
 - MATH500 and AMC23 test files are tracked under `data/math_benchmarks/`.
@@ -54,6 +55,7 @@
 
 ## Remaining
 
+- A 256-example MATH500 scale-up is prepared in `scripts/run.sh` and `action.yaml` for a normal 24-hour queue job.
 - Future expansion should run on a normal 24-hour job rather than the one-hour test queue if scaling beyond the completed 128-example result.
 - Full reproduction would continue toward the 500-example MATH500 setting and the paper's 20 adaptation epochs.
 
