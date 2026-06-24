@@ -16,6 +16,10 @@
 
 set -e
 
+if ! command -v uv >/dev/null 2>&1; then
+  python -m pip install uv
+fi
+
 uv pip install --system \
   torch==2.5.1 \
   transformers==4.51.3 \

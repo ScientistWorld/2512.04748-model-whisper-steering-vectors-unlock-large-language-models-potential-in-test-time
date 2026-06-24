@@ -7,6 +7,7 @@
 - MATH500 and AMC23 test files are tracked under `data/math_benchmarks/`.
 - Qwen2.5-Math-1.5B has been downloaded under `data/downloads/models/Qwen2.5-Math-1.5B` for offline compute-node loading.
 - The evaluator reads prediction artifacts and writes `scoring/scores.json`; it does not import from `method/`.
+- Continuation audit confirmed the implementation follows the paper and upstream training code rather than a surrogate: frozen base model, prefix embeddings, sampled training generations, entropy loss over non-padding generated tokens, and greedy evaluation are all present.
 
 ## Results
 
@@ -21,7 +22,8 @@
 
 ## Issues
 
-- None currently. Numerical reproduction has not yet been tested on compute.
+- No completed job artifacts were present when continuation began. Numerical reproduction has not yet been tested on compute.
+- The container base was switched from CPU-only `python:3.11-slim` to CUDA runtime because the reproduction requires GPU model loading and generation.
 
 ## Deviations from Paper
 
