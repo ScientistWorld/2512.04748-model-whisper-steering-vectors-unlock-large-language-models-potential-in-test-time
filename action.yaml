@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: core_claim
-notes: "Regenerate the validated 128-example MATH500 core-claim artifacts with 8 TTSV adaptation epochs after the 256-example 3-epoch scale-up underperformed."
+notes: "Regenerate validated 64-example MATH500 core-claim artifacts with 5 TTSV adaptation epochs after the 128-example restoration job was orphaned before inference."

@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-06-24 16:10] - core_claim
+- Job `632dd953-939` was orphaned by the scheduler after regenerating the 128-example baseline and reaching TTSV adaptation epoch 3 step 30/32, before TTSV inference or scoring.
+- No result is claimed from the partial artifacts, which are currently mismatched across baseline and TTSV outputs.
+- Prepared a smaller 64-example, 5-epoch restoration job using the already validated core-claim setting so the next run can complete within the enforced one-hour limit.
+
 ### [2026-06-24 15:42] - core_claim
 - Job `a45beaf7-f96` completed the 256-example, 3-epoch TTSV retry, but it underperformed the frozen baseline: 16.796875% baseline vs 15.234375% TTSV.
 - Treated this as a failed scale-up, not a new reproduction milestone, because reducing the adaptation budget too far removed the positive effect seen in the validated 128-example run.
