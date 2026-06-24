@@ -73,6 +73,7 @@ logs/
 tmp/*
 !tmp/.gitkeep
 .git-shims/
+trajectory/
 .venv/
 venv/
 env/

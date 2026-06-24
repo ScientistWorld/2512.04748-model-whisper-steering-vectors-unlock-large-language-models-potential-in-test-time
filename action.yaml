@@ -3,6 +3,6 @@
 # only after your turn ends. Sleeping blocks the entire pipeline.
 action: submit
 gpus: 1
-test: true
-milestone: none
-notes: "GPU smoke job: run Qwen2.5-Math-1.5B frozen baseline and one-epoch TTSV on 8 MATH500 examples, then evaluate and validate artifact scoring."
+test: false
+milestone: method_runs
+notes: "Medium MATH500 run with eager attention, 64 examples, 5 TTSV epochs, and longer generation to obtain non-truncated answer accuracy toward core_claim."

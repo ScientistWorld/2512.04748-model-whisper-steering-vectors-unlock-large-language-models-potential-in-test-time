@@ -60,6 +60,7 @@ def load_model(args: argparse.Namespace):
         args.model_path,
         config=config,
         torch_dtype=dtype,
+        attn_implementation="eager",
         local_files_only=True,
     )
     tokenizer = AutoTokenizer.from_pretrained(args.model_path, padding_side="left", local_files_only=True)
@@ -185,6 +186,7 @@ def main() -> None:
     model, tokenizer = load_model(args)
 
     trainable_base_params = sum(p.numel() for p in model.base_model.parameters() if p.requires_grad)
+    ttsv_params = sum(p.numel() for p in model.prefix_embeddings.parameters()) if args.mode == "ttsv" else 0
     metadata = {
         "mode": args.mode,
         "dataset": args.dataset,
@@ -193,7 +195,7 @@ def main() -> None:
         "model_path": args.model_path,
         "prefix_length": args.prefix_length,
         "hidden_size": model.hidden_size,
-        "trainable_ttsv_params": sum(p.numel() for p in model.prefix_embeddings.parameters()),
+        "trainable_ttsv_params": ttsv_params,
         "trainable_base_model_params": trainable_base_params,
         "uses_labels_for_adaptation": False,
     }

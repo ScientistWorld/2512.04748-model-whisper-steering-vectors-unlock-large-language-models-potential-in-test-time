@@ -11,19 +11,25 @@
 
 ## Results
 
-- No reproduced numbers yet. The first submitted GPU test job will run an 8-example smoke test for the frozen baseline and TTSV.
+- Smoke job `95d3dce2-8c5` completed successfully:
+  - baseline: 0.0% on 8 MATH500 examples
+  - TTSV: 0.0% on 8 MATH500 examples
+  - TTSV trainable parameters: 30,720
+  - trainable base-model parameters: 0
+  - labels used for adaptation: 0
+- The 0.0% smoke score is not treated as a reproduction result because `TTSV_EVAL_MAX_NEW_TOKENS=128` cut off final answers before boxed outputs on the inspected samples.
 - Paper reference target from Table 2: Qwen2.5-Math-1.5B on MATH500 improves from 39.4% baseline accuracy to 68.4% with TTSV.
 
 ## Remaining
 
-- Run the smoke job to confirm model loading, TTSV adaptation, greedy inference, evaluation, and validation.
-- If the smoke job succeeds, scale to the full 500-example MATH500 setting with the paper's 20 adaptation epochs.
+- Run a medium MATH500 job with longer generation so final answers are present and the TTSV-vs-baseline comparison is meaningful.
+- If the medium job shows the expected direction, scale to the full 500-example MATH500 setting with the paper's 20 adaptation epochs.
 - Add AMC23 or another reported setting after the MATH500 core claim is established.
 
 ## Issues
 
-- No completed job artifacts were present when continuation began. Numerical reproduction has not yet been tested on compute.
-- The container base was switched from CPU-only `python:3.11-slim` to CUDA runtime because the reproduction requires GPU model loading and generation.
+- Smoke execution worked, but the generation cap was too low for scoring. The next run increases evaluation generation length.
+- Qwen emitted a sliding-window attention warning under SDPA, so model loading now uses eager attention.
 
 ## Deviations from Paper
 
