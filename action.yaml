@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: done
-gpus: 0
+action: submit
+gpus: 1
 test: false
 milestone: core_claim
-notes: "Core claim reproduced on compact MATH500 setting: TTSV improves Qwen2.5-Math-1.5B from 12.5% to 25.0% on 64 examples while keeping the base model frozen and using no adaptation labels. Packaging and validation checks pass."
+notes: "Run a 128-example, 8-epoch MATH500 scale-up after fixing evaluator label sourcing. Current validated milestone remains core_claim from the 64-example result; promote only if this job completes and scores improve under the same constraints."
