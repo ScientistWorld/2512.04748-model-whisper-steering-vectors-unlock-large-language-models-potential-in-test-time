@@ -56,3 +56,4 @@
 - `python validate.py --compare` passes; milestone remains `core_claim`.
 
 ## Stop Justification
+- Completed at milestone `core_claim`.
