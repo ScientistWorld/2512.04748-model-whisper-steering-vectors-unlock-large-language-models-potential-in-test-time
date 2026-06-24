@@ -45,4 +45,9 @@
 - Training was healthy and reached epoch 8 step 47/64 on the 256-example MATH500 run, but inference and scoring did not complete.
 - Milestone remains `core_claim`; the next job uses 192 examples and 5 epochs to complete within the observed time limit.
 
+### [2026-06-24 14:15] - core_claim
+- Job `f788864d-542` was cancelled at the 60-minute progress check.
+- The retry was healthy after a worker restart but had only reached epoch 3 step 34/48 on the 192-example MATH500 setting, so it was unlikely to finish inference and scoring within the test-node time limit.
+- The packaged default now uses the completed 128-example, 8-epoch MATH500 configuration; milestone remains `core_claim`.
+
 ## Stop Justification

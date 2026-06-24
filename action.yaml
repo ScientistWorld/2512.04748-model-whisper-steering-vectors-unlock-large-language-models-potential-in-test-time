@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: submit
-gpus: 1
+action: done
+gpus: 0
 test: false
 milestone: core_claim
-notes: "Retry the MATH500 scale-up with 192 examples and 5 TTSV epochs so it finishes inside the observed one-hour job limit; reuse completed AMC23 artifacts."
+notes: "Reproduced the core MATH500 TTSV claim with a real frozen-LM steering-prefix implementation; broader AMC23 and scale-up attempts are documented but did not improve the milestone."

@@ -45,19 +45,25 @@
   - It wrote 256-example frozen-baseline predictions and completed most of TTSV adaptation, reaching epoch 8 step 47/64.
   - Losses remained finite and decreasing; this was a resource-limit failure, not an implementation failure.
   - The job did not finish TTSV inference or write new scores, so the previous 128-example result remains the current scored core-claim result.
+- Retry job `f788864d-542` was cancelled at the 60-minute progress check:
+  - The scheduler restarted the worker once, then the rerun reached epoch 3 step 34/48 on the 192-example, 5-epoch MATH500 setting.
+  - Losses stayed finite, but the run was not close enough to inference and scoring to justify continuing on the one-hour test node.
+  - No scores from this run are claimed.
 - Paper reference target from Table 2: Qwen2.5-Math-1.5B on MATH500 improves from 39.4% baseline accuracy to 68.4% with TTSV.
 
 ## Remaining
 
-- Scale the core MATH500 setting beyond 128 examples with a configuration that fits the observed one-hour job cap while preserving the same TTSV procedure.
-- If the larger MATH500 run remains positive and time remains, continue toward the full 500-example setting and/or the paper's 20 adaptation epochs.
+- Future expansion should run on a normal 24-hour job rather than the one-hour test queue if scaling beyond the completed 128-example result.
+- Full reproduction would continue toward the 500-example MATH500 setting and the paper's 20 adaptation epochs.
 
 ## Issues
 
 - Smoke execution worked, but the generation cap was too low for scoring. The next run increases evaluation generation length.
 - Qwen emitted a sliding-window attention warning under SDPA, so model loading now uses eager attention.
 - The 128-example run still uses a shorter 1024-token evaluation cap than the paper's 3072-token cap to fit the current budget.
-- A 256-example, 8-epoch MATH500 scale-up hit the one-hour job timeout before inference; the next attempt uses 192 examples and 5 epochs to finish within the scheduler limit.
+- A 256-example, 8-epoch MATH500 scale-up hit the one-hour job timeout before inference.
+- A 192-example, 5-epoch MATH500 retry was cancelled after a worker restart left it too far from completion at the one-hour progress check.
+- `scripts/run.sh` defaults back to the completed 128-example, 8-epoch configuration and can be scaled with environment variables for longer normal-queue jobs.
 - The cross-distribution transfer attempt did not reproduce the paper's positive transfer claim at 1.5B scale.
 - AMC23-specific adaptation also underperformed the frozen baseline in the reduced 1.5B/40-example setting, so the next job returns to scaling the core MATH500 claim rather than spending more budget on AMC23 variants.
 
@@ -67,6 +73,7 @@
 - The first core-claim run used 64 MATH500 examples, 5 adaptation epochs, 128 training-generation tokens, and 512 evaluation tokens. It preserves the paper's algorithm but is smaller than the reported Table 2 setting.
 - The expanded core run used 128 MATH500 examples, 8 adaptation epochs, 256 training-generation tokens, and 1024 evaluation tokens. It preserves the paper's algorithm but is smaller than the reported Table 2 setting.
 - The failed 256-example scale-up preserved the same algorithm but did not complete before the one-hour scheduler timeout; no scores from that run are claimed.
+- The cancelled 192-example retry also preserved the same algorithm but did not finish; no scores from that run are claimed.
 - The completed transfer run applied the MATH500-trained prefix to AMC23 without AMC23 label use or AMC23-specific re-optimization; this tested a separate benchmark setting while keeping the same artifact.
 - The completed AMC23-specific run optimized a separate prefix on AMC23 prompts with the same label-free entropy objective, but used the smaller Qwen2.5-Math-1.5B model and 40 AMC23 examples because the paper reports AMC23 results for Qwen2.5-Math-7B.
 - The AMC23 transfer reference in `scoring/reference.json` uses the paper's Qwen2.5-Math-7B Figure 4 numbers because the paper does not report Qwen2.5-Math-1.5B AMC23 transfer; reproduced scores are explicitly from the smaller Qwen2.5-Math-1.5B model.
