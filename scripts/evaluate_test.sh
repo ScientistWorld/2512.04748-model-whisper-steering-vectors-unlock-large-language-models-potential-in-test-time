@@ -2,6 +2,7 @@
 set -euo pipefail
 
 cd /home/user
+export PYTHONPATH="/home/user${PYTHONPATH:+:${PYTHONPATH}}"
 
 args=(
   --output-root "${OUTPUT_ROOT:-outputs}"
