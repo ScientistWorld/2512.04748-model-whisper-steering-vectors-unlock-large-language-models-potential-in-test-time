@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: core_claim
-notes: "Run a 256-example MATH500 TTSV-only retry with 3 adaptation epochs, reusing the completed 256-example baseline; evaluator now rejects mismatched partial artifacts."
+notes: "Regenerate the validated 128-example MATH500 core-claim artifacts with 8 TTSV adaptation epochs after the 256-example 3-epoch scale-up underperformed."

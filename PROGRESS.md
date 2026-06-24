@@ -55,11 +55,16 @@
   - It completed the 256-example frozen-baseline artifact and reached TTSV adaptation epoch 4 step 43/64 with finite, decreasing entropy losses.
   - The scheduler still applied a one-hour timeout, so the job was unlikely to finish TTSV inference and scoring before termination.
   - The partial artifacts are intentionally not scored because baseline now has 256 predictions while the previous TTSV artifact has 128 predictions.
+- Retry job `a45beaf7-f96` completed the reduced 256-example, 3-epoch setting:
+  - baseline: 16.796875% on 256 MATH500 examples
+  - TTSV: 15.234375% on 256 MATH500 examples
+  - absolute change: -1.5625 percentage points
+  - This run preserved the algorithm and constraints, but the reduced adaptation budget did not support the core claim, so it is treated as a failed scale-up rather than the reproduction result.
 - Paper reference target from Table 2: Qwen2.5-Math-1.5B on MATH500 improves from 39.4% baseline accuracy to 68.4% with TTSV, a +29.0 point / +73.60% relative gain.
 
 ## Remaining
 
-- A 256-example MATH500 TTSV-only retry is prepared in `scripts/run.sh` and `action.yaml`. It reuses the completed 256-example baseline artifact, runs three TTSV adaptation epochs, and then evaluates matching artifacts.
+- A 128-example MATH500 restoration run is prepared in `scripts/run.sh` and `action.yaml`. It regenerates both baseline and TTSV artifacts using the previously validated 8-epoch setting so `scores.json` again reflects a supported core-claim result.
 - Future expansion should run on a normal 24-hour job rather than the one-hour test queue if scaling beyond the completed 128-example result.
 - Full reproduction would continue toward the 500-example MATH500 setting and the paper's 20 adaptation epochs.
 
@@ -71,7 +76,8 @@
 - A 256-example, 8-epoch MATH500 scale-up hit the one-hour job timeout before inference.
 - A 192-example, 5-epoch MATH500 retry was cancelled after a worker restart left it too far from completion at the one-hour progress check.
 - A second 256-example, 8-epoch retry also appeared bound by a one-hour timeout and was cancelled before TTSV inference; the evaluator now rejects mismatched baseline/TTSV prediction counts instead of writing misleading scores from partial artifacts.
-- `scripts/run.sh` now defaults to a 256-example TTSV-only retry that reuses the completed baseline artifact; set `FORCE_BASELINE=1` to regenerate the baseline or override `TTSV_EPOCHS`/generation limits for longer jobs.
+- The completed 256-example, 3-epoch retry underperformed the baseline, indicating that the adaptation budget was reduced too aggressively for this scale.
+- `scripts/run.sh` now defaults to the validated 128-example, 8-epoch configuration. Override `TTSV_LIMIT`, `TTSV_EPOCHS`, and generation limits explicitly for future scale-up attempts.
 - The cross-distribution transfer attempt did not reproduce the paper's positive transfer claim at 1.5B scale.
 - AMC23-specific adaptation also underperformed the frozen baseline in the reduced 1.5B/40-example setting; future work should spend longer normal-queue jobs on scaling the core MATH500 claim rather than short test-queue AMC23 variants.
 - The default scored target is now only the validated MATH500 core claim. AMC23 artifacts remain documented exploratory outputs but are not included in `scoring/scores.json` because their reduced-scale values are far from the paper's 7B reference numbers.
@@ -83,7 +89,8 @@
 - The expanded core run used 128 MATH500 examples, 8 adaptation epochs, 256 training-generation tokens, and 1024 evaluation tokens. It preserves the paper's algorithm but is smaller than the reported Table 2 setting.
 - The failed 256-example scale-up preserved the same algorithm but did not complete before the one-hour scheduler timeout; no scores from that run are claimed.
 - The cancelled 192-example retry also preserved the same algorithm but did not finish; no scores from that run are claimed.
-- The cancelled 256-example retry preserved the same algorithm but did not finish; no scores from that run are claimed. The next retry reduces only resource scale, not procedure, by using three adaptation epochs and a 192-token training-generation cap while retaining the frozen-base prefix optimization and greedy evaluation protocol.
+- The cancelled 256-example retry preserved the same algorithm but did not finish; no scores from that run are claimed. The follow-up reduced only resource scale, not procedure, by using three adaptation epochs and a 192-token training-generation cap while retaining the frozen-base prefix optimization and greedy evaluation protocol.
+- The completed 256-example, 3-epoch retry used the same method but degraded accuracy; no milestone is claimed from it. The likely cause is insufficient adaptation budget after reducing epochs from the successful 128-example, 8-epoch run.
 - The completed transfer run applied the MATH500-trained prefix to AMC23 without AMC23 label use or AMC23-specific re-optimization; this tested a separate benchmark setting while keeping the same artifact.
 - The completed AMC23-specific run optimized a separate prefix on AMC23 prompts with the same label-free entropy objective, but used the smaller Qwen2.5-Math-1.5B model and 40 AMC23 examples because the paper reports AMC23 results for Qwen2.5-Math-7B.
 - The AMC23 transfer reference in `scoring/reference.json` uses the paper's Qwen2.5-Math-7B Figure 4 numbers because the paper does not report Qwen2.5-Math-1.5B AMC23 transfer; reproduced scores are explicitly from the smaller Qwen2.5-Math-1.5B model.

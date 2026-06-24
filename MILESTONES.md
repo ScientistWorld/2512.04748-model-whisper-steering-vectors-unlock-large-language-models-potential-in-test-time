@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-06-24 15:42] - core_claim
+- Job `a45beaf7-f96` completed the 256-example, 3-epoch TTSV retry, but it underperformed the frozen baseline: 16.796875% baseline vs 15.234375% TTSV.
+- Treated this as a failed scale-up, not a new reproduction milestone, because reducing the adaptation budget too far removed the positive effect seen in the validated 128-example run.
+- Prepared a restoration job using the validated 128-example, 8-epoch setting to regenerate matching artifacts and restore `scores.json` to a core-claim-supporting result.
+
 ### [2026-06-24 15:11] - core_claim
 - Cancelled job `47602f2f-0eb` after it completed the 256-example baseline but before TTSV inference; no new scores are claimed because the artifacts are currently mismatched at 256 baseline predictions versus 128 TTSV predictions.
 - Added an evaluator guard that rejects mismatched baseline/TTSV prediction counts instead of producing misleading `scores.json` values from partial artifacts.
