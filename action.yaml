@@ -1,8 +1,9 @@
-# IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
-# Do NOT sleep, poll, or wait for jobs. The system reads this file
-# only after your turn ends. Sleeping blocks the entire pipeline.
-action: done
+# This iteration writes files only — do NOT submit compute jobs.
+# Once you set action to 'done', STOP immediately.
+# Do NOT sleep, poll, or wait. The system reads this file
+# only after your turn ends.
+action: pending
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Finished at core_claim_plus. Current validated 128-example MATH500 score: baseline 16.40625%, TTSV 30.46875%, +14.0625 pp / +85.71428571428571% relative gain, with frozen-base and no-label constraints satisfied. The 160-example attempt was cancelled because it was unlikely to finish within the one-hour scheduler limit."
+notes: ""
