@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: core_claim
-notes: "Run a normal-queue 256-example MATH500 scale-up for the real TTSV method: frozen Qwen2.5-Math-1.5B baseline, entropy-minimized length-20 steering prefix, greedy evaluation, and scoring."
+notes: "Run a 256-example MATH500 TTSV-only retry with 3 adaptation epochs, reusing the completed 256-example baseline; evaluator now rejects mismatched partial artifacts."

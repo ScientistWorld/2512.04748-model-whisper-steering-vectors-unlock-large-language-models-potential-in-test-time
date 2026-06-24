@@ -102,9 +102,11 @@ def main() -> None:
     ttsv_path = Path(args.ttsv)
     results = {}
     baseline_accuracy = None
+    baseline_samples = None
     if baseline_path.exists():
         score = score_file(baseline_path)
         baseline_accuracy = score["accuracy"]
+        baseline_samples = score["num_samples"]
         meta = load_metadata(baseline_path)
         results["qwen2_5_math_1_5b_baseline"] = {
             "accuracy": score["accuracy"],
@@ -120,6 +122,12 @@ def main() -> None:
         )
     if ttsv_path.exists():
         score = score_file(ttsv_path)
+        if baseline_samples is not None and score["num_samples"] != baseline_samples:
+            raise ValueError(
+                f"Prediction count mismatch for {args.experiment}: baseline has "
+                f"{baseline_samples} samples but TTSV has {score['num_samples']}. "
+                "Regenerate matching artifacts before scoring."
+            )
         meta = load_metadata(ttsv_path)
         improvement = score["accuracy"] - baseline_accuracy if baseline_accuracy is not None else 0.0
         relative_gain = 100.0 * improvement / baseline_accuracy if baseline_accuracy else 0.0

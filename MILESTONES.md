@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-06-24 15:11] - core_claim
+- Cancelled job `47602f2f-0eb` after it completed the 256-example baseline but before TTSV inference; no new scores are claimed because the artifacts are currently mismatched at 256 baseline predictions versus 128 TTSV predictions.
+- Added an evaluator guard that rejects mismatched baseline/TTSV prediction counts instead of producing misleading `scores.json` values from partial artifacts.
+- Prepared a 256-example TTSV-only retry that reuses the completed baseline, reduces the adaptation budget to three epochs, and keeps the paper's frozen-base label-free steering-vector optimization intact.
+
 ### [2026-06-24 14:27] - core_claim
 - Audited the continued workspace after milestone reset. The implementation is a real TTSV reproduction rather than a surrogate: it freezes the causal LM, prepends trainable continuous steering vectors, optimizes only those vectors with label-free entropy minimization on generated continuations, and evaluates greedy generations from saved artifacts.
 - Re-ran `scripts/evaluate.sh` and `python validate.py --compare`; both passed. The scored 128-example MATH500 result remains baseline 16.40625% vs TTSV 30.46875%, with zero trainable base-model parameters and no labels used for adaptation.
