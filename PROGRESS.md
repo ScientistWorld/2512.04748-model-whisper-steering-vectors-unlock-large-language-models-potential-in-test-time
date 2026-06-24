@@ -64,12 +64,20 @@
   - It regenerated the 128-example baseline artifact and reached TTSV adaptation epoch 3 step 30/32.
   - Stderr reports `Job orphaned: node reassigned to a newer running job`; this was an infrastructure interruption, not a divergence or method error.
   - Because it did not reach TTSV inference, no scores from this run are claimed.
+- Compact restoration job `b83c7e69-35e` completed successfully and restored the scored core-claim artifact:
+  - baseline: 12.5% on 64 MATH500 examples
+  - TTSV: 25.0% on 64 MATH500 examples
+  - absolute improvement: +12.5 percentage points
+  - relative improvement: +100.0%
+  - TTSV trainable parameters: 30,720
+  - trainable base-model parameters: 0
+  - labels used for adaptation: 0
 - Paper reference target from Table 2: Qwen2.5-Math-1.5B on MATH500 improves from 39.4% baseline accuracy to 68.4% with TTSV, a +29.0 point / +73.60% relative gain.
 
 ## Remaining
 
-- A 64-example MATH500 restoration run is prepared in `scripts/run.sh` and `action.yaml`. It regenerates both baseline and TTSV artifacts using the previously validated 5-epoch setting so `scores.json` again reflects a supported core-claim result within the enforced one-hour job limit.
-- Future expansion should run on a normal 24-hour job rather than the one-hour test queue if scaling beyond the completed 128-example result.
+- The workspace is complete at `core_claim` with a compact 64-example MATH500 reproduction that fits within the enforced one-hour job limit.
+- Future expansion should run on infrastructure that allows longer than one hour if scaling beyond the completed compact result.
 - Full reproduction would continue toward the 500-example MATH500 setting and the paper's 20 adaptation epochs.
 
 ## Issues

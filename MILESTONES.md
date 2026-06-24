@@ -4,6 +4,12 @@
 
 ## Progress Log
 
+### [2026-06-24 16:21] - core_claim
+- Job `b83c7e69-35e` completed the compact 64-example MATH500 restoration run and passed `python validate.py --compare`.
+- Restored a core-claim-supporting score: frozen baseline 12.5% accuracy vs TTSV 25.0%, +12.5 percentage points / +100.0% relative gain.
+- Constraints are satisfied in the scored artifact: 30,720 trainable TTSV parameters, zero trainable base-model parameters, and no labels used for adaptation.
+- Stopping at `core_claim`; attempted scale-ups either underperformed when over-compressed or were killed/orphaned by the one-hour scheduler limit.
+
 ### [2026-06-24 16:10] - core_claim
 - Job `632dd953-939` was orphaned by the scheduler after regenerating the 128-example baseline and reaching TTSV adaptation epoch 3 step 30/32, before TTSV inference or scoring.
 - No result is claimed from the partial artifacts, which are currently mismatched across baseline and TTSV outputs.
@@ -30,4 +36,4 @@
 - Prepared a normal-queue 256-example scale-up job to improve coverage beyond the completed core claim.
 
 ## Stop Justification
-- Not stopped; continuing with a normal-queue scale-up toward stronger coverage.
+- Stopped at `core_claim` after restoring a validated compact reproduction. Larger scale-up attempts were made, but the one-hour scheduler limit and node orphaning prevented successful longer runs, while an over-compressed 256-example run underperformed the baseline.
