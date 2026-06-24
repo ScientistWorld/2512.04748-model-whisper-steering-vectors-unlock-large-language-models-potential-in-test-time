@@ -1,9 +1,5 @@
-# This iteration writes files only — do NOT submit compute jobs.
-# Once you set action to 'done', STOP immediately.
-# Do NOT sleep, poll, or wait. The system reads this file
-# only after your turn ends.
-action: done
+action: submit
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Improvements: stratified train/test split by MATH subject and difficulty; added subject-macro, hard-level, extraction, and answer-diversity metrics with complete reference descriptions. Notes: Python evaluators were not run by design; see DESIGN_NOTES.md for runtime concerns."
+notes: "Run split post-hoc evaluation: scripts/evaluate_train.sh then scripts/evaluate_test.sh against existing final prediction artifacts; populate scores_train/test."
