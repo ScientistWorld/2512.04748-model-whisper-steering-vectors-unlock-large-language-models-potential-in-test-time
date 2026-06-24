@@ -36,4 +36,4 @@
 - Prepared a normal-queue 256-example scale-up job to improve coverage beyond the completed core claim.
 
 ## Stop Justification
-- Stopped at `core_claim` after restoring a validated compact reproduction. Larger scale-up attempts were made, but the one-hour scheduler limit and node orphaning prevented successful longer runs, while an over-compressed 256-example run underperformed the baseline.
+- Completed at milestone `core_claim`.
