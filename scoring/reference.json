@@ -7,31 +7,68 @@
       "metrics": {
         "relative_accuracy_gain_percent": {
           "higher_is_better": true,
-          "coefficient": 1.0
+          "coefficient": 1.0,
+          "description": "Relative answer-accuracy gain over the frozen-model baseline on the same slice."
         },
         "accuracy_improvement_pp": {
           "higher_is_better": true,
-          "coefficient": 0.5
+          "coefficient": 0.5,
+          "description": "Absolute answer-accuracy improvement over the frozen-model baseline, in percentage points."
         },
         "accuracy": {
           "higher_is_better": true,
-          "coefficient": 0.3
+          "coefficient": 0.3,
+          "description": "Raw exact-answer accuracy after the benchmark answer extractor."
+        },
+        "subject_macro_accuracy": {
+          "higher_is_better": true,
+          "coefficient": 0.35,
+          "description": "Mean per-subject accuracy, reducing reward for methods that improve only common MATH categories."
+        },
+        "subject_macro_improvement_pp": {
+          "higher_is_better": true,
+          "coefficient": 0.45,
+          "description": "Absolute improvement over the baseline after averaging accuracy within each MATH subject."
+        },
+        "hard_level_accuracy": {
+          "higher_is_better": true,
+          "coefficient": 0.25,
+          "description": "Accuracy on level-4 and level-5 MATH problems, where shallow shortcuts are less likely to suffice."
+        },
+        "hard_level_improvement_pp": {
+          "higher_is_better": true,
+          "coefficient": 0.35,
+          "description": "Absolute improvement over the baseline on level-4 and level-5 MATH problems."
+        },
+        "answer_extraction_rate": {
+          "higher_is_better": true,
+          "coefficient": 0.1,
+          "description": "Fraction of predictions with a boxed or numeric final answer that the evaluator can extract."
+        },
+        "unique_answer_rate": {
+          "higher_is_better": true,
+          "coefficient": 0.1,
+          "description": "Fraction of distinct extracted final answers, penalizing constant-answer and narrow-template shortcuts."
         },
         "trainable_ttsv_params": {
           "higher_is_better": false,
-          "coefficient": -0.1
+          "coefficient": -0.1,
+          "description": "Number of trainable steering-vector parameters reported by the method artifact."
         },
         "trainable_base_model_params": {
           "higher_is_better": false,
-          "coefficient": -1.0
+          "coefficient": -1.0,
+          "description": "Number of trainable base-model parameters; the paper's constraint requires this to remain zero."
         },
         "uses_labels_for_adaptation": {
           "higher_is_better": false,
-          "coefficient": -1.0
+          "coefficient": -1.0,
+          "description": "Indicator that gold labels were used before scoring; label-free test-time adaptation requires zero."
         },
         "num_samples": {
           "higher_is_better": true,
-          "coefficient": 0.05
+          "coefficient": 0.05,
+          "description": "Number of examples successfully scored on the slice, rewarding complete prediction coverage."
         }
       },
       "results": {

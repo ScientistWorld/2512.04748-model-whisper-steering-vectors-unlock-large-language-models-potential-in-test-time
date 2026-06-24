@@ -66,13 +66,17 @@ def answers_equal(prediction: str, gold: str) -> bool:
     return pred.lower() == gold_norm.lower()
 
 
-def build_gold_lookup() -> dict[tuple[str, int], str]:
-    lookup: dict[tuple[str, int], str] = {}
+def build_reference_lookup() -> dict[tuple[str, int], dict]:
+    lookup: dict[tuple[str, int], dict] = {}
     for dataset_name, dataset_path in DATASETS.items():
         if not dataset_path.exists():
             continue
         for example in load_math_dataset(dataset_name):
-            lookup[(example.dataset, example.idx)] = example.answer
+            lookup[(example.dataset, example.idx)] = {
+                "answer": example.answer,
+                "subject": example.subject or "unknown",
+                "level": example.level,
+            }
     return lookup
 
 
@@ -97,25 +101,81 @@ def stable_split_key(row: dict, default_dataset: str) -> str:
     return f"{dataset}:{int(row['idx'])}"
 
 
-def gold_for_row(row: dict, gold_lookup: dict[tuple[str, int], str], default_dataset: str) -> str:
+def reference_for_row(row: dict, reference_lookup: dict[tuple[str, int], dict], default_dataset: str) -> dict:
     dataset = str(row.get("dataset") or default_dataset)
     key = (dataset, int(row["idx"]))
-    if key in gold_lookup:
-        return gold_lookup[key]
+    if key in reference_lookup:
+        return reference_lookup[key]
     if "gold" in row:
-        return str(row["gold"])
+        return {"answer": str(row["gold"]), "subject": "unknown", "level": None}
     raise KeyError(f"No reference answer found for prediction key {key}")
+
+
+def split_bucket_for_key(key: str, reference_lookup: dict[tuple[str, int], dict]) -> str:
+    dataset, idx_text = key.rsplit(":", 1)
+    ref = reference_lookup.get((dataset, int(idx_text)), {})
+    subject = str(ref.get("subject") or "unknown")
+    level = ref.get("level")
+    level_band = "hard" if isinstance(level, int) and level >= 4 else "easy_or_unknown"
+    return f"{subject}:{level_band}"
+
+
+def selected_keys_for_slice(
+    rows: list[dict],
+    reference_lookup: dict[tuple[str, int], dict],
+    default_dataset: str,
+) -> set[str]:
+    buckets: dict[str, list[str]] = {}
+    for row in rows:
+        key = stable_split_key(row, default_dataset)
+        bucket = split_bucket_for_key(key, reference_lookup)
+        buckets.setdefault(bucket, []).append(key)
+
+    selected: set[str] = set()
+    for bucket_keys in buckets.values():
+        ordered = sorted(
+            set(bucket_keys),
+            key=lambda key: hashlib.blake2b(
+                f"{SPLIT_SEED}:{key}".encode("utf-8"),
+                digest_size=8,
+            ).hexdigest(),
+        )
+        selected.update(ordered[: len(ordered) // 2])
+    return selected
+
+
+def extracted_answer(text: str) -> tuple[str, bool]:
+    text = str(text)
+    boxes = BOX_RE.findall(text)
+    if boxes:
+        return normalize_answer(boxes[-1]), True
+    numbers = NUMBER_RE.findall(text)
+    if numbers:
+        return normalize_answer(numbers[-1]), True
+    return normalize_answer(text[-80:]), False
+
+
+def percent(numerator: int, denominator: int) -> float:
+    return 100.0 * numerator / denominator if denominator else 0.0
+
+
+def macro_accuracy(stats: dict[str, list[int]]) -> float:
+    values = [percent(correct, total) for correct, total in stats.values() if total]
+    return sum(values) / len(values) if values else 0.0
 
 
 def score_rows(
     rows: list[dict],
     selected_keys: set[str],
-    gold_lookup: dict[tuple[str, int], str],
+    reference_lookup: dict[tuple[str, int], dict],
     default_dataset: str,
 ) -> dict:
     total = 0
     correct = 0
-    entropies = []
+    extractable = 0
+    extracted_values = set()
+    subject_stats: dict[str, list[int]] = {}
+    level_stats: dict[str, list[int]] = {}
     seen_keys = set()
     for row in rows:
         if str(row.get("dataset") or default_dataset) != default_dataset:
@@ -123,17 +183,35 @@ def score_rows(
         key = stable_split_key(row, default_dataset)
         if key not in selected_keys:
             continue
-        gold = gold_for_row(row, gold_lookup, default_dataset)
+        ref = reference_for_row(row, reference_lookup, default_dataset)
+        gold = str(ref["answer"])
+        prediction_text = row.get("prediction_text", "")
+        extracted, has_extractable_answer = extracted_answer(prediction_text)
         total += 1
         seen_keys.add(key)
-        correct += int(answers_equal(row.get("prediction_text", ""), gold))
-        if "response_entropy_mean" in row:
-            entropies.append(float(row["response_entropy_mean"]))
+        is_correct = int(answers_equal(prediction_text, gold))
+        correct += is_correct
+        extractable += int(has_extractable_answer)
+        if extracted:
+            extracted_values.add(extracted)
+        subject = str(ref.get("subject") or "unknown")
+        subject_stats.setdefault(subject, [0, 0])
+        subject_stats[subject][0] += is_correct
+        subject_stats[subject][1] += 1
+        level = ref.get("level")
+        level_band = "hard" if isinstance(level, int) and level >= 4 else "easy_or_unknown"
+        level_stats.setdefault(level_band, [0, 0])
+        level_stats[level_band][0] += is_correct
+        level_stats[level_band][1] += 1
+    hard_correct, hard_total = level_stats.get("hard", [0, 0])
     return {
-        "accuracy": 100.0 * correct / total if total else 0.0,
+        "accuracy": percent(correct, total),
+        "subject_macro_accuracy": macro_accuracy(subject_stats),
+        "hard_level_accuracy": percent(hard_correct, hard_total),
+        "answer_extraction_rate": percent(extractable, total),
+        "unique_answer_rate": percent(len(extracted_values), total),
         "num_samples": total,
         "correct": correct,
-        "mean_response_entropy": sum(entropies) / len(entropies) if entropies else 0.0,
         "keys": seen_keys,
     }
 
@@ -201,13 +279,30 @@ def add_prediction_files(paths: list[Path], extra_paths: list[str]) -> list[Path
     return merged
 
 
-def result_metrics(score: dict, meta: dict, baseline_accuracy: float | None) -> dict:
+def result_metrics(score: dict, meta: dict, baseline_score: dict | None) -> dict:
+    baseline_accuracy = baseline_score["accuracy"] if baseline_score is not None else None
     improvement = score["accuracy"] - baseline_accuracy if baseline_accuracy is not None else 0.0
     relative_gain = 100.0 * improvement / baseline_accuracy if baseline_accuracy else 0.0
+    subject_macro_improvement = (
+        score["subject_macro_accuracy"] - baseline_score["subject_macro_accuracy"]
+        if baseline_score is not None
+        else 0.0
+    )
+    hard_level_improvement = (
+        score["hard_level_accuracy"] - baseline_score["hard_level_accuracy"]
+        if baseline_score is not None
+        else 0.0
+    )
     return {
         "accuracy": score["accuracy"],
         "accuracy_improvement_pp": improvement,
         "relative_accuracy_gain_percent": relative_gain,
+        "subject_macro_accuracy": score["subject_macro_accuracy"],
+        "subject_macro_improvement_pp": subject_macro_improvement,
+        "hard_level_accuracy": score["hard_level_accuracy"],
+        "hard_level_improvement_pp": hard_level_improvement,
+        "answer_extraction_rate": score["answer_extraction_rate"],
+        "unique_answer_rate": score["unique_answer_rate"],
         "num_samples": score["num_samples"],
         "trainable_ttsv_params": float(meta.get("trainable_ttsv_params", 0)),
         "trainable_base_model_params": float(meta.get("trainable_base_model_params", 0)),
@@ -237,41 +332,34 @@ def main() -> None:
         paths.insert(0, baseline_path)
     paths = [baseline_path] + [path for path in paths if path != baseline_path]
 
-    gold_lookup = build_gold_lookup()
+    reference_lookup = build_reference_lookup()
     baseline_rows = [
         row for row in load_jsonl(baseline_path)
         if str(row.get("dataset") or args.dataset) == args.dataset
     ]
-    shuffled_keys = sorted(
-        {stable_split_key(row, args.dataset) for row in baseline_rows},
-        key=lambda key: hashlib.blake2b(
-            f"{SPLIT_SEED}:{key}".encode("utf-8"),
-            digest_size=8,
-        ).hexdigest(),
-    )
-    selected_keys = set(shuffled_keys[: len(shuffled_keys) // 2])
+    selected_keys = selected_keys_for_slice(baseline_rows, reference_lookup, args.dataset)
 
     results = {}
-    baseline_accuracy = None
+    baseline_score = None
     baseline_keyset = None
     for path in paths:
         meta = load_metadata(path)
         name = score_name(path, meta)
         rows = load_jsonl(path)
-        score = score_rows(rows, selected_keys, gold_lookup, args.dataset)
+        score = score_rows(rows, selected_keys, reference_lookup, args.dataset)
         if score["num_samples"] == 0:
             continue
         if path == baseline_path:
-            baseline_accuracy = score["accuracy"]
+            baseline_score = score
             baseline_keyset = score["keys"]
         elif baseline_keyset is not None and score["keys"] != baseline_keyset:
             raise ValueError(
                 f"{name} scored a different train-slice key set than the baseline. "
                 "Regenerate matching prediction artifacts before scoring."
             )
-        results[name] = result_metrics(score, meta, baseline_accuracy)
+        results[name] = result_metrics(score, meta, baseline_score)
 
-    if baseline_accuracy is None:
+    if baseline_score is None:
         raise RuntimeError("Baseline artifact did not produce any train-slice scores")
 
     out = Path(args.output)
