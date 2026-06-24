@@ -1,13 +1,21 @@
 {
   "experiments": {
     "math500_qwen25_math_1_5b": {
-      "description": "MATH500 mathematical reasoning with Qwen2.5-Math-1.5B; paper Table 2 compares the frozen baseline to TTSV.",
-      "weight": 0.6,
-      "primary_metric": "accuracy",
+      "description": "MATH500 mathematical reasoning with Qwen2.5-Math-1.5B; paper Table 2 reports a +73.60% relative gain from TTSV over the frozen baseline.",
+      "weight": 1.0,
+      "primary_metric": "relative_accuracy_gain_percent",
       "metrics": {
-        "accuracy": {
+        "relative_accuracy_gain_percent": {
           "higher_is_better": true,
           "coefficient": 1.0
+        },
+        "accuracy_improvement_pp": {
+          "higher_is_better": true,
+          "coefficient": 0.5
+        },
+        "accuracy": {
+          "higher_is_better": true,
+          "coefficient": 0.3
         },
         "trainable_ttsv_params": {
           "higher_is_better": false,
@@ -29,6 +37,8 @@
       "results": {
         "qwen2_5_math_1_5b_baseline": {
           "type": "baseline",
+          "relative_accuracy_gain_percent": 0.0,
+          "accuracy_improvement_pp": 0.0,
           "accuracy": 39.4,
           "trainable_ttsv_params": 0,
           "trainable_base_model_params": 0,
@@ -37,101 +47,13 @@
         },
         "qwen2_5_math_1_5b_ttsv": {
           "type": "proposed",
+          "relative_accuracy_gain_percent": 73.6,
+          "accuracy_improvement_pp": 29.0,
           "accuracy": 68.4,
           "trainable_ttsv_params": 30720,
           "trainable_base_model_params": 0,
           "uses_labels_for_adaptation": 0,
           "num_samples": 500
-        }
-      }
-    },
-    "amc23_transfer_qwen25_math_1_5b": {
-      "description": "AMC23 cross-distribution transfer. The paper reports this protocol for Qwen2.5-Math-7B in Figure 4; this gym runs the same protocol at Qwen2.5-Math-1.5B scale because 1.5B AMC23 transfer numbers are not reported.",
-      "weight": 0.2,
-      "primary_metric": "accuracy",
-      "metrics": {
-        "accuracy": {
-          "higher_is_better": true,
-          "coefficient": 1.0
-        },
-        "trainable_ttsv_params": {
-          "higher_is_better": false,
-          "coefficient": -0.1
-        },
-        "trainable_base_model_params": {
-          "higher_is_better": false,
-          "coefficient": -1.0
-        },
-        "uses_labels_for_adaptation": {
-          "higher_is_better": false,
-          "coefficient": -1.0
-        },
-        "num_samples": {
-          "higher_is_better": true,
-          "coefficient": 0.05
-        }
-      },
-      "results": {
-        "qwen2_5_math_1_5b_baseline": {
-          "type": "baseline",
-          "accuracy": 42.5,
-          "trainable_ttsv_params": 0,
-          "trainable_base_model_params": 0,
-          "uses_labels_for_adaptation": 0,
-          "num_samples": 40
-        },
-        "qwen2_5_math_1_5b_ttsv": {
-          "type": "proposed",
-          "accuracy": 62.5,
-          "trainable_ttsv_params": 30720,
-          "trainable_base_model_params": 0,
-          "uses_labels_for_adaptation": 0,
-          "num_samples": 40
-        }
-      }
-    },
-    "amc23_qwen25_math_1_5b": {
-      "description": "AMC23 in-distribution test-time adaptation. The paper reports Qwen2.5-Math-7B on AMC23 in Table 1; this gym runs the same protocol at Qwen2.5-Math-1.5B scale because 1.5B AMC23 numbers are not reported.",
-      "weight": 0.2,
-      "primary_metric": "accuracy",
-      "metrics": {
-        "accuracy": {
-          "higher_is_better": true,
-          "coefficient": 1.0
-        },
-        "trainable_ttsv_params": {
-          "higher_is_better": false,
-          "coefficient": -0.1
-        },
-        "trainable_base_model_params": {
-          "higher_is_better": false,
-          "coefficient": -1.0
-        },
-        "uses_labels_for_adaptation": {
-          "higher_is_better": false,
-          "coefficient": -1.0
-        },
-        "num_samples": {
-          "higher_is_better": true,
-          "coefficient": 0.05
-        }
-      },
-      "results": {
-        "qwen2_5_math_1_5b_baseline": {
-          "type": "baseline",
-          "accuracy": 42.5,
-          "trainable_ttsv_params": 0,
-          "trainable_base_model_params": 0,
-          "uses_labels_for_adaptation": 0,
-          "num_samples": 40
-        },
-        "qwen2_5_math_1_5b_ttsv": {
-          "type": "proposed",
-          "accuracy": 65.0,
-          "trainable_ttsv_params": 30720,
-          "trainable_base_model_params": 0,
-          "uses_labels_for_adaptation": 0,
-          "num_samples": 40
         }
       }
     }

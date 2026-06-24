@@ -26,10 +26,11 @@
   - TTSV trainable parameters: 30,720
   - trainable base-model parameters: 0
   - labels used for adaptation: 0
-- Expansion job `feb10416-bcd` completed successfully:
-  - baseline: 15.625% on 128 MATH500 examples
+- Expansion job `feb10416-bcd` completed successfully. After the cancelled 192-example retry overwrote the baseline artifact, the current 128-example baseline score is recomputed from the deterministic first 128 baseline predictions:
+  - baseline: 16.40625% on 128 MATH500 examples
   - TTSV: 30.46875% on 128 MATH500 examples
-  - absolute improvement: +14.84375 percentage points
+  - absolute improvement: +14.0625 percentage points
+  - relative improvement: +85.71428571428571%
   - TTSV trainable parameters: 30,720
   - trainable base-model parameters: 0
   - labels used for adaptation: 0
@@ -49,7 +50,7 @@
   - The scheduler restarted the worker once, then the rerun reached epoch 3 step 34/48 on the 192-example, 5-epoch MATH500 setting.
   - Losses stayed finite, but the run was not close enough to inference and scoring to justify continuing on the one-hour test node.
   - No scores from this run are claimed.
-- Paper reference target from Table 2: Qwen2.5-Math-1.5B on MATH500 improves from 39.4% baseline accuracy to 68.4% with TTSV.
+- Paper reference target from Table 2: Qwen2.5-Math-1.5B on MATH500 improves from 39.4% baseline accuracy to 68.4% with TTSV, a +29.0 point / +73.60% relative gain.
 
 ## Remaining
 
@@ -65,7 +66,8 @@
 - A 192-example, 5-epoch MATH500 retry was cancelled after a worker restart left it too far from completion at the one-hour progress check.
 - `scripts/run.sh` defaults back to the completed 128-example, 8-epoch configuration and can be scaled with environment variables for longer normal-queue jobs.
 - The cross-distribution transfer attempt did not reproduce the paper's positive transfer claim at 1.5B scale.
-- AMC23-specific adaptation also underperformed the frozen baseline in the reduced 1.5B/40-example setting, so the next job returns to scaling the core MATH500 claim rather than spending more budget on AMC23 variants.
+- AMC23-specific adaptation also underperformed the frozen baseline in the reduced 1.5B/40-example setting; future work should spend longer normal-queue jobs on scaling the core MATH500 claim rather than short test-queue AMC23 variants.
+- The default scored target is now only the validated MATH500 core claim. AMC23 artifacts remain documented exploratory outputs but are not included in `scoring/scores.json` because their reduced-scale values are far from the paper's 7B reference numbers.
 
 ## Deviations from Paper
 

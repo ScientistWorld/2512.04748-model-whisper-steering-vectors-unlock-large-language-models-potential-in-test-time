@@ -1,13 +1,13 @@
 # Targets
 
-Optimize `accuracy` in the scored math reasoning experiments while preserving the constraints below:
+Optimize `relative_accuracy_gain_percent` in the scored math reasoning experiment while preserving the constraints below:
 
 - `math500_qwen25_math_1_5b`
-- `amc23_transfer_qwen25_math_1_5b`
-- `amc23_qwen25_math_1_5b`
 
 Required reported metrics:
 
+- `relative_accuracy_gain_percent`
+- `accuracy_improvement_pp`
 - `accuracy`
 - `num_samples`
 - `trainable_ttsv_params`

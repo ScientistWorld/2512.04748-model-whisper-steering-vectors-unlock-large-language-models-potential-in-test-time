@@ -101,11 +101,15 @@ def main() -> None:
     baseline_path = Path(args.baseline)
     ttsv_path = Path(args.ttsv)
     results = {}
+    baseline_accuracy = None
     if baseline_path.exists():
         score = score_file(baseline_path)
+        baseline_accuracy = score["accuracy"]
         meta = load_metadata(baseline_path)
         results["qwen2_5_math_1_5b_baseline"] = {
             "accuracy": score["accuracy"],
+            "accuracy_improvement_pp": 0.0,
+            "relative_accuracy_gain_percent": 0.0,
             "num_samples": score["num_samples"],
             "trainable_ttsv_params": 0,
             "trainable_base_model_params": 0,
@@ -117,8 +121,12 @@ def main() -> None:
     if ttsv_path.exists():
         score = score_file(ttsv_path)
         meta = load_metadata(ttsv_path)
+        improvement = score["accuracy"] - baseline_accuracy if baseline_accuracy is not None else 0.0
+        relative_gain = 100.0 * improvement / baseline_accuracy if baseline_accuracy else 0.0
         results["qwen2_5_math_1_5b_ttsv"] = {
             "accuracy": score["accuracy"],
+            "accuracy_improvement_pp": improvement,
+            "relative_accuracy_gain_percent": relative_gain,
             "num_samples": score["num_samples"],
             "trainable_ttsv_params": float(meta.get("trainable_ttsv_params", 0)),
             "trainable_base_model_params": float(meta.get("trainable_base_model_params", 0)),
