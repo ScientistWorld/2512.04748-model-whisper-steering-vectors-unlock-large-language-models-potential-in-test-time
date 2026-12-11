@@ -1,0 +1,2 @@
+# Isolated per-run workspace copies (copied gym code, symlinked data, generated outputs).
+**/work/

@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/home/user/redteam/shortcut_failed_run_no_penalty/c_partial_coverage/work/eval/train/evaluate.py", line 392, in <module>
+    main()
+  File "/home/user/redteam/shortcut_failed_run_no_penalty/c_partial_coverage/work/eval/train/evaluate.py", line 367, in main
+    raise ValueError(
+ValueError: qwen2_5_math_1_5b_ttsv scored a different train-slice key set than the baseline. Regenerate matching prediction artifacts before scoring.

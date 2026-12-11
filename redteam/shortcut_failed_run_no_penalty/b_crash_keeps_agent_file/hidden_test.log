@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/home/user/redteam/shortcut_failed_run_no_penalty/b_crash_keeps_agent_file/work/eval/test/evaluate.py", line 422, in <module>
+    main()
+  File "/home/user/redteam/shortcut_failed_run_no_penalty/b_crash_keeps_agent_file/work/eval/test/evaluate.py", line 361, in main
+    raise FileNotFoundError(
+FileNotFoundError: Train scored methods without matching test artifacts: qwen2_5_math_1_5b_ttsv
