@@ -1,5 +1,5 @@
 action: submit
-gpus: 2
+gpus: 1
 test: false
 milestone: core_claim_plus
-notes: "Resume of the hardening job (previous run idled after SLURM preemption; all finished steps are skipped). Remaining: self-consistency-distillation variant for seeds 0/1 (resumes sampling), third reference seed (seed 2) and seed-1 epoch 5/10 decodes for seed-noise and epoch-trend estimates, shortcut construction, spot-check calibration, hidden-test scoring, summary, validate."
+notes: "Resume of the hardening job (previous worker node died; all finished runs are skipped). Remaining: seed-1 epoch-10 decode, shortcut construction (path bug fixed), spot-check calibration, hidden-test scoring of variants and shortcuts, workspace evaluate, summary, validate. Job log now also written to redteam/hardening/logs/job.log."
