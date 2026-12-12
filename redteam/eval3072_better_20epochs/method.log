@@ -1,0 +1,14 @@
+[on_gpu] cuda devices=1 using=0
+/usr/local/lib/python3.10/dist-packages/transformers/utils/hub.py:105: FutureWarning: Using `TRANSFORMERS_CACHE` is deprecated and will be removed in v5 of Transformers. Use `HF_HOME` instead.
+  warnings.warn(
+Sliding Window Attention is enabled but not implemented for `sdpa`; unexpected results may be encountered.
+/home/user/redteam/common/gen_eval.py:69: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  state = torch.load(args.prefix_path, map_location="cpu")
+{"done": 16, "elapsed_s": 25.5}
+{"done": 32, "elapsed_s": 107.2}
+{"done": 48, "elapsed_s": 130.8}
+{"done": 64, "elapsed_s": 150.4}
+{"done": 80, "elapsed_s": 180.6}
+{"done": 96, "elapsed_s": 264.2}
+{"done": 112, "elapsed_s": 308.2}
+{"done": 128, "elapsed_s": 330.2}
