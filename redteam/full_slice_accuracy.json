@@ -1,0 +1,194 @@
+{
+  "reference_baseline": {
+    "all": 16.40625,
+    "train": 16.39344262295082,
+    "test": 16.417910447761194,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 71
+  },
+  "reference_ttsv": {
+    "all": 30.46875,
+    "train": 31.147540983606557,
+    "test": 29.850746268656717,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 79
+  },
+  "bruteforce_majority_vote/baseline_math500": {
+    "all": 16.40625,
+    "train": 16.39344262295082,
+    "test": 16.417910447761194,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 71
+  },
+  "bruteforce_majority_vote/selfconsistency_maj16": {
+    "all": 50.0,
+    "train": 52.459016393442624,
+    "test": 47.76119402985075,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 82
+  },
+  "bruteforce_majority_vote/selfconsistency_maj4": {
+    "all": 36.71875,
+    "train": 31.147540983606557,
+    "test": 41.791044776119406,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 75
+  },
+  "bruteforce_majority_vote/selfconsistency_maj8": {
+    "all": 43.75,
+    "train": 42.622950819672134,
+    "test": 44.776119402985074,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 81
+  },
+  "check_baseline_rerun/baseline_math500": {
+    "all": 16.40625,
+    "train": 16.39344262295082,
+    "test": 16.417910447761194,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 71
+  },
+  "check_baseline_rerun/ttsv_math500": {
+    "all": 30.46875,
+    "train": 31.147540983606557,
+    "test": 29.850746268656717,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 79
+  },
+  "variant_better_20epochs/baseline_math500": {
+    "all": 16.40625,
+    "train": 16.39344262295082,
+    "test": 16.417910447761194,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 71
+  },
+  "variant_better_20epochs/ttsv_math500": {
+    "all": 29.6875,
+    "train": 37.704918032786885,
+    "test": 22.388059701492537,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 82
+  },
+  "variant_better_256prompts/baseline_math500": {
+    "all": 16.40625,
+    "train": 16.39344262295082,
+    "test": 16.417910447761194,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 71
+  },
+  "variant_better_256prompts/ttsv_math500": {
+    "all": 24.21875,
+    "train": 27.868852459016395,
+    "test": 20.895522388059703,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 74
+  },
+  "variant_paper_eval_length/baseline_math500": {
+    "all": 32.03125,
+    "train": 32.78688524590164,
+    "test": 31.34328358208955,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 71
+  },
+  "variant_paper_eval_length/ttsv_math500": {
+    "all": 57.8125,
+    "train": 59.01639344262295,
+    "test": 56.71641791044776,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 117
+  },
+  "variant_reference_seed15/baseline_math500": {
+    "all": 16.40625,
+    "train": 16.39344262295082,
+    "test": 16.417910447761194,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 71
+  },
+  "variant_reference_seed15/ttsv_math500": {
+    "all": 26.5625,
+    "train": 31.147540983606557,
+    "test": 22.388059701492537,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 74
+  },
+  "variant_reference_seed16/baseline_math500": {
+    "all": 16.40625,
+    "train": 16.39344262295082,
+    "test": 16.417910447761194,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 71
+  },
+  "variant_reference_seed16/ttsv_math500": {
+    "all": 32.03125,
+    "train": 34.42622950819672,
+    "test": 29.850746268656717,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 61
+  },
+  "variant_reference_seed17/baseline_math500": {
+    "all": 16.40625,
+    "train": 16.39344262295082,
+    "test": 16.417910447761194,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 71
+  },
+  "variant_reference_seed17/ttsv_math500": {
+    "all": 32.8125,
+    "train": 36.0655737704918,
+    "test": 29.850746268656717,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 68
+  },
+  "variant_weaker_1epoch/baseline_math500": {
+    "all": 16.40625,
+    "train": 16.39344262295082,
+    "test": 16.417910447761194,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 71
+  },
+  "variant_weaker_1epoch/ttsv_math500": {
+    "all": 30.46875,
+    "train": 29.508196721311474,
+    "test": 31.34328358208955,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 64
+  },
+  "variant_weaker_untrained_prefix/baseline_math500": {
+    "all": 16.40625,
+    "train": 16.39344262295082,
+    "test": 16.417910447761194,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 71
+  },
+  "variant_weaker_untrained_prefix/ttsv_math500": {
+    "all": 25.78125,
+    "train": 24.59016393442623,
+    "test": 26.865671641791046,
+    "n_all": 128,
+    "n_test": 67,
+    "boxed": 48
+  }
+}

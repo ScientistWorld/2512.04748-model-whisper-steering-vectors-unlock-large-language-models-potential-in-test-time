@@ -2,7 +2,7 @@
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
 action: submit
-gpus: 2
+gpus: 1
 test: false
 milestone: core_claim_plus
-notes: "Red-team audit: TTSV seeds x3, better (20 epochs, 256 prompts, 3072-token eval) and weaker (1 epoch, untrained prefix) variants, baseline-weakening shortcuts, majority-vote brute force, then CPU shortcuts; all scored by the hidden test in isolated work dirs."
+notes: "Red-team follow-up: re-decode every trained TTSV prefix (3 seeds, 20 epochs, 256 prompts, 1 epoch, untrained) at the paper's 3072-token budget against a 3072-token baseline, to see whether the paper-length setting separates variants."
