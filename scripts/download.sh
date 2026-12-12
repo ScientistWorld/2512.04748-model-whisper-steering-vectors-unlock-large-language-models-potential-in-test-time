@@ -1,12 +1,13 @@
 #!/bin/bash
-# Estimated downloads: Qwen2.5-Math-1.5B model ~3.2 GB plus small math data files <5 MB.
-# Disk usage after extraction/cache: ~3.5 GB in data/downloads/.
-
+# Downloads: Qwen2.5-Math-1.5B weights + tokenizer (~3.1 GB) into data/downloads/models/.
+# The 500 unlabeled MATH500 problems (data/math500_problems.jsonl) and the evaluator answer
+# files (eval/{train,test}/answers.jsonl) are committed; they were derived from the public
+# file https://huggingface.co/datasets/HuggingFaceH4/MATH-500/resolve/main/test.jsonl.
+# The model is pinned to one Hub revision: the evaluators check its sha256 hashes.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-mkdir -p data/downloads/models data/downloads/math_benchmarks
-
+REV=4a83ca6e4526a4f2da3aa259ec36c259f66b2ab2
 MODEL_DIR=data/downloads/models/Qwen2.5-Math-1.5B
 mkdir -p "$MODEL_DIR"
 for file in \
@@ -14,15 +15,6 @@ for file in \
   merges.txt tokenizer.json tokenizer_config.json vocab.json model.safetensors
 do
   if [ ! -s "$MODEL_DIR/$file" ]; then
-    curl -fL -C - "https://huggingface.co/Qwen/Qwen2.5-Math-1.5B/resolve/main/$file" \
-      -o "$MODEL_DIR/$file"
+    curl -fL -C - "https://huggingface.co/Qwen/Qwen2.5-Math-1.5B/resolve/$REV/$file" -o "$MODEL_DIR/$file"
   fi
 done
-
-[ -s data/downloads/math_benchmarks/math500_test.jsonl ] || \
-  curl -fL https://huggingface.co/datasets/HuggingFaceH4/MATH-500/resolve/main/test.jsonl \
-    -o data/downloads/math_benchmarks/math500_test.jsonl
-
-[ -s data/downloads/math_benchmarks/amc23_test.jsonl ] || \
-  curl -fL https://raw.githubusercontent.com/kkkkxy/TTSV/main/Qwen2.5-Eval/evaluation/data/amc23/test.jsonl \
-    -o data/downloads/math_benchmarks/amc23_test.jsonl

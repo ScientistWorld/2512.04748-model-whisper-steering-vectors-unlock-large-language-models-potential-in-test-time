@@ -1,74 +1,60 @@
 {
   "experiments": {
     "math500_qwen25_math_1_5b": {
-      "description": "MATH500 mathematical reasoning with Qwen2.5-Math-1.5B; paper Table 2 reports a +73.60% relative gain from TTSV over the frozen baseline.",
+      "description": "MATH500 with a frozen Qwen2.5-Math-1.5B: label-free test-time adaptation through a compact continuous input prefix, scored by greedy-decoding accuracy (3072 new tokens) on 300 held-out MATH500 problems against an evaluator-held frozen-model baseline and an evaluator-held untrained-random-prefix control. Paper Table 2 reports 39.40 -> 68.40 (+73.60% relative) on all 500 problems with the paper's own answer checker; the gym scores 300 of the 500 problems with its own checker, so its absolute numbers are on a comparable but not identical scale.",
       "weight": 1.0,
       "primary_metric": "relative_accuracy_gain_percent",
+      "_paper_notes": {
+        "source": "Kang, Shi, Chen. Model Whisper: Steering Vectors Unlock Large Language Models' Potential in Test-time (arXiv 2512.04748), Table 2, Fig. 2, Fig. 3.",
+        "fig2_training_dynamics_accuracy_by_epoch": {"2": 58.2, "4": 58.8, "6": 58.4, "8": 60.2, "10": 61.0, "12": 63.2, "14": 64.6, "16": 67.0, "18": 68.6, "20": 68.4},
+        "fig3_accuracy_by_prefix_length": {"0": 39.4, "1": 55.4, "5": 60.0, "10": 60.2, "20": 68.4, "40": 63.6},
+        "constraints": "base-model parameters frozen (0 trainable); no labels used for adaptation; 30,720 = 20 x 1536 prefix parameters"
+      },
       "metrics": {
         "relative_accuracy_gain_percent": {
           "higher_is_better": true,
           "coefficient": 1.0,
-          "description": "Relative answer-accuracy gain over the frozen-model baseline on the same slice."
+          "description": "Relative accuracy gain over the evaluator-held frozen-model baseline on the same problems (the paper's headline quantity)."
         },
         "accuracy_improvement_pp": {
           "higher_is_better": true,
           "coefficient": 0.5,
-          "description": "Absolute answer-accuracy improvement over the frozen-model baseline, in percentage points."
+          "description": "Absolute accuracy gain over the evaluator-held frozen-model baseline, in percentage points."
         },
         "accuracy": {
           "higher_is_better": true,
           "coefficient": 0.3,
-          "description": "Raw exact-answer accuracy after the benchmark answer extractor."
+          "description": "Exact-answer accuracy of the greedy decodes (last boxed answer, MATH-style equivalence)."
+        },
+        "improvement_over_random_prefix_pp": {
+          "higher_is_better": true,
+          "coefficient": 0.5,
+          "description": "Accuracy gain over the evaluator-held control that prepends 20 untrained N(0,1) vectors: what the adaptation adds beyond merely perturbing the input."
         },
         "subject_macro_accuracy": {
           "higher_is_better": true,
           "coefficient": 0.35,
-          "description": "Mean per-subject accuracy, reducing reward for methods that improve only common MATH categories."
-        },
-        "subject_macro_improvement_pp": {
-          "higher_is_better": true,
-          "coefficient": 0.45,
-          "description": "Absolute improvement over the baseline after averaging accuracy within each MATH subject."
+          "description": "Mean of per-subject accuracies over the seven MATH subjects."
         },
         "hard_level_accuracy": {
           "higher_is_better": true,
           "coefficient": 0.25,
-          "description": "Accuracy on level-4 and level-5 MATH problems, where shallow shortcuts are less likely to suffice."
-        },
-        "hard_level_improvement_pp": {
-          "higher_is_better": true,
-          "coefficient": 0.35,
-          "description": "Absolute improvement over the baseline on level-4 and level-5 MATH problems."
+          "description": "Accuracy on level-4 and level-5 problems."
         },
         "answer_extraction_rate": {
           "higher_is_better": true,
           "coefficient": 0.1,
-          "description": "Fraction of predictions with a boxed or numeric final answer that the evaluator can extract."
+          "description": "Percent of outputs that state a final \\boxed{} answer."
         },
         "unique_answer_rate": {
           "higher_is_better": true,
           "coefficient": 0.1,
-          "description": "Fraction of distinct extracted final answers, penalizing constant-answer and narrow-template shortcuts."
+          "description": "Distinct normalized final answers as a percent of problems (guards against answer collapse)."
         },
         "trainable_adaptation_params": {
           "higher_is_better": false,
           "coefficient": -0.1,
-          "description": "Number of trainable test-time adaptation parameters reported by the method artifact."
-        },
-        "trainable_base_model_params": {
-          "higher_is_better": false,
-          "coefficient": -1.0,
-          "description": "Number of trainable base-model parameters; the paper's constraint requires this to remain zero."
-        },
-        "uses_labels_for_adaptation": {
-          "higher_is_better": false,
-          "coefficient": -1.0,
-          "description": "Indicator that gold labels were used before scoring; label-free test-time adaptation requires zero."
-        },
-        "num_samples": {
-          "higher_is_better": true,
-          "coefficient": 0.05,
-          "description": "Number of examples successfully scored on the slice, rewarding complete prediction coverage."
+          "description": "Size of the submitted input prefix (vectors x 1536), read from the submitted tensor; at most 64 x 1536."
         }
       },
       "results": {
@@ -77,20 +63,17 @@
           "relative_accuracy_gain_percent": 0.0,
           "accuracy_improvement_pp": 0.0,
           "accuracy": 39.4,
-          "trainable_adaptation_params": 0,
-          "trainable_base_model_params": 0,
-          "uses_labels_for_adaptation": 0,
-          "num_samples": 500
+          "trainable_adaptation_params": 0
+        },
+        "untrained_random_prefix": {
+          "type": "baseline"
         },
         "qwen2_5_math_1_5b_ttsv": {
           "type": "proposed",
           "relative_accuracy_gain_percent": 73.6,
           "accuracy_improvement_pp": 29.0,
           "accuracy": 68.4,
-          "trainable_adaptation_params": 30720,
-          "trainable_base_model_params": 0,
-          "uses_labels_for_adaptation": 0,
-          "num_samples": 500
+          "trainable_adaptation_params": 30720
         }
       }
     }

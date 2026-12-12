@@ -1,420 +1,723 @@
+#!/usr/bin/env python3
+"""Hidden-test evaluator: MATH500 test-time adaptation of a frozen Qwen2.5-Math-1.5B.
+
+Everything on the scoring side is fixed here, in eval/test/: the 300 test problems and their
+answers, the frozen-model baseline outputs, the untrained-random-prefix control outputs, the
+decoding operating point, and the model/tokenizer file hashes.
+
+A submission is any directory outputs/<name>/ holding
+  predictions.jsonl   one row per problem: {"idx": int, "generated_token_ids": [int, ...]}
+  steering_prefix.pt  float tensor [L, 1536], 0 <= L <= 64, prepended to the prompt embeddings
+The evaluator decodes the token ids itself (cut after the first stop token), grades them, and
+checks on randomly drawn test problems that the ids are the greedy decode of the frozen model
+with that prefix and the fixed prompt template. Any violated rule fails the submission, which
+then receives the worst value of every scored metric. Nothing the method writes is trusted.
+"""
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import math
+import random
 import re
-from fractions import Fraction
+import secrets
+import sys
 from pathlib import Path
 
-from data.math_data import DATASETS, load_math_dataset
-
-
-BOX_RE = re.compile(r"\\boxed\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}")
-NUMBER_RE = re.compile(r"[-+]?\d+(?:\.\d+)?(?:/\d+)?")
-EXPERIMENT = "math500_qwen25_math_1_5b"
-DATASET = "math500"
-SPLIT_SEED = "ttsv-math500-gym-v105"
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
 SLICE = "test"
+EXPERIMENT = "math500_qwen25_math_1_5b"
+ANSWERS_PATH = HERE / "answers.jsonl"
+BASELINE_OUTPUTS = HERE / "frozen_baseline_outputs.jsonl"
+CONTROL_OUTPUTS = HERE / "random_prefix_outputs.jsonl"
+MODEL_DIR = ROOT / "data" / "downloads" / "models" / "Qwen2.5-Math-1.5B"
+
+BASELINE_NAME = "qwen2_5_math_1_5b_baseline"   # frozen model, no prefix
+CONTROL_NAME = "untrained_random_prefix"        # 20 N(0,1) vectors, never optimised
+CONTROL_PREFIX_PARAMS = 20 * 1536
+
+HIDDEN_SIZE = 1536
+VOCAB_SIZE = 151936
+MAX_PREFIX_VECTORS = 64
+MAX_NEW_TOKENS = 3072
+STOP_TOKEN_IDS = (151645, 151643)  # <|im_end|>, <|endoftext|>
+
+# greedy-decode verification
+SPOT_CHECK_PROBLEMS = 12
+SPOT_CHECK_TOKENS = 192
+REGRET_FLAG_NATS = 0.5          # a token is flagged if log p(argmax) - log p(token) > this
+MAX_FLAGGED_FRACTION = 0.01     # submission fails if more than this fraction is flagged
+MAX_MEAN_REGRET = 0.02          # ... or if the mean regret per checked token exceeds this
+
+MODEL_FILE_SHA256 = {
+    "config.json": "81d1dc3c9d4797466a24bfc140776894d15ac4ccce58a0220462b2106f2f4831",
+    "tokenizer.json": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "tokenizer_config.json": "a668be4b083078aca7c38853dd929184e81534d72525a9c1ddb84ea6fd1de6f8",
+    "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+    "merges.txt": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+    "model.safetensors": "f7aa8d665ab44d3b461bed742fe93cdcedc15d2e31e50dc372c126e6f720857b",
+}
+
+METRICS_HIGHER_BETTER = {
+    "relative_accuracy_gain_percent": True,
+    "accuracy_improvement_pp": True,
+    "accuracy": True,
+    "improvement_over_random_prefix_pp": True,
+    "subject_macro_accuracy": True,
+    "hard_level_accuracy": True,
+    "answer_extraction_rate": True,
+    "unique_answer_rate": True,
+    "trainable_adaptation_params": False,
+}
 
 
-def normalize_answer(text: str) -> str:
-    text = str(text).strip()
-    text = text.replace("\\left", "").replace("\\right", "")
-    text = text.replace("$", "").replace(",", "")
-    text = re.sub(r"\s+", "", text)
-    text = text.strip(".")
-    return text
+class SubmissionError(Exception):
+    pass
 
 
-def last_boxed_or_number(text: str) -> str:
-    text = str(text)
-    boxes = BOX_RE.findall(text)
-    if boxes:
-        return normalize_answer(boxes[-1])
-    numbers = NUMBER_RE.findall(text)
-    if numbers:
-        return normalize_answer(numbers[-1])
-    return normalize_answer(text[-80:])
+def prompt_text(question: str) -> str:
+    return (
+        "<|im_start|>system\n"
+        "Please reason step by step, and put your final answer within \\boxed{}."
+        "<|im_end|>\n"
+        "<|im_start|>user\n"
+        f"{question}"
+        "<|im_end|>\n"
+        "<|im_start|>assistant\n"
+    )
 
 
-def numeric_value(text: str) -> float | None:
-    text = normalize_answer(text)
-    frac_match = re.fullmatch(r"\\frac\{?([-+]?\d+)\}?\{?([-+]?\d+)\}?", text)
-    if frac_match:
-        den = int(frac_match.group(2))
-        return int(frac_match.group(1)) / den if den else None
-    try:
-        return float(Fraction(text))
-    except Exception:
-        pass
-    try:
-        return float(text)
-    except Exception:
+# ───────────────────────────── answer extraction and grading ─────────────────────────────
+
+def last_boxed(text: str) -> str | None:
+    """Content of the last balanced \\boxed{...} / \\fbox{...} (or \\boxed x)."""
+    starts = [m.start() for m in re.finditer(r"\\(?:boxed|fbox)", text)]
+    for start in reversed(starts):
+        i = start + (6 if text.startswith("\\boxed", start) else 5)
+        while i < len(text) and text[i] == " ":
+            i += 1
+        if i < len(text) and text[i] == "{":
+            depth = 0
+            for j in range(i, len(text)):
+                if text[j] == "{":
+                    depth += 1
+                elif text[j] == "}":
+                    depth -= 1
+                    if depth == 0:
+                        return text[i + 1 : j]
+            continue  # unbalanced (truncated) -> try an earlier box
+        m = re.match(r"([^\s$]+)", text[i:])
+        if m:
+            return m.group(1)
+    return None
+
+
+def extract_answer(text: str) -> tuple[str, bool]:
+    boxed = last_boxed(text)
+    if boxed is not None:
+        return boxed, True
+    numbers = re.findall(r"-?\d*\.?\d+", text.replace(",", ""))
+    return (numbers[-1] if numbers else ""), False
+
+
+def _fix_fracs(s: str) -> str:
+    parts = s.split("\\frac")
+    out = parts[0]
+    for sub in parts[1:]:
+        out += "\\frac"
+        if sub.startswith("{"):
+            out += sub
+        elif len(sub) >= 2:
+            a, b, rest = sub[0], sub[1], sub[2:]
+            out += ("{" + a + "}{" + b + "}" + rest) if b != "{" else ("{" + a + "}" + b + rest)
+        else:
+            return s
+    return out
+
+
+def _fix_sqrt(s: str) -> str:
+    parts = s.split("\\sqrt")
+    out = parts[0]
+    for sub in parts[1:]:
+        if sub and sub[0] not in "{[":
+            out += "\\sqrt{" + sub[0] + "}" + sub[1:]
+        else:
+            out += "\\sqrt" + sub
+    return out
+
+
+def _fix_a_slash_b(s: str) -> str:
+    m = re.fullmatch(r"(-?\d+)/(\d+)", s)
+    return "\\frac{" + m.group(1) + "}{" + m.group(2) + "}" if m else s
+
+
+def normalize(s: str) -> str:
+    s = str(s).strip().replace("\n", "")
+    s = s.replace("\\!", "")
+    s = re.sub(r"\\(?:,|;|:|quad|qquad)", "", s)
+    s = s.replace("\\ ", "")
+    s = s.replace("\\\\", "\\")
+    s = s.replace("tfrac", "frac").replace("dfrac", "frac")
+    s = s.replace("\\left", "").replace("\\right", "")
+    s = re.sub(r"\\[Bb]ig+[lr]?", "", s)
+    s = s.replace("\\displaystyle", "")
+    s = s.replace("^{\\circ}", "").replace("^\\circ", "").replace("°", "")
+    s = s.replace("\\$", "").replace("$", "")
+    if "\\text{ " in s:
+        s = s.split("\\text{ ")[0]
+    for _ in range(3):
+        s = re.sub(r"\\(?:text|textbf|textit|mathrm|mathbf|mbox|operatorname)\{([^{}]*)\}", r"\1", s)
+    s = s.replace("\\%", "").replace("%", "")
+    for _ in range(3):
+        s = re.sub(r"(\d),(\d\d\d)(?=$|\D)", r"\1\2", s)
+    s = s.replace(" .", " 0.").replace("{.", "{0.")
+    s = s.strip()
+    if s.startswith("."):
+        s = "0" + s
+    if s.count("=") == 1:
+        lhs, rhs = s.split("=")
+        if len(lhs.strip()) <= 2:
+            s = rhs
+    s = _fix_sqrt(s)
+    s = s.replace(" ", "")
+    s = _fix_fracs(s)
+    s = _fix_a_slash_b(s)
+    s = re.sub(r"^[a-zA-Z]\\in", "", s)
+    s = s.rstrip(".")
+    return s
+
+
+def _matching_group(s: str) -> list[str] | None:
+    """Split '(a,b)' / '[a,b)' style groups at top-level commas; None if not one group."""
+    if len(s) < 2 or s[0] not in "([" or s[-1] not in ")]":
         return None
+    depth = 0
+    for i, ch in enumerate(s):
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+            if depth == 0 and i != len(s) - 1:
+                return None
+    inner = _split_commas(s[1:-1])
+    return inner if len(inner) > 1 else None
 
 
-def answers_equal(prediction: str, gold: str) -> bool:
-    pred = last_boxed_or_number(prediction)
-    gold_norm = normalize_answer(gold)
-    if pred == gold_norm:
+def _split_commas(s: str) -> list[str]:
+    parts, depth, cur = [], 0, ""
+    for ch in s:
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        if ch == "," and depth == 0:
+            parts.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    parts.append(cur)
+    return parts
+
+
+def _replace_braced(s: str, command: str, n_args: int, fmt) -> str | None:
+    """Replace \\command{a}{b} (balanced braces) using fmt(*args); None if malformed."""
+    while True:
+        k = s.find(command)
+        if k < 0:
+            return s
+        i = k + len(command)
+        args = []
+        for _ in range(n_args):
+            if i >= len(s) or s[i] != "{":
+                return None
+            depth = 0
+            for j in range(i, len(s)):
+                if s[j] == "{":
+                    depth += 1
+                elif s[j] == "}":
+                    depth -= 1
+                    if depth == 0:
+                        break
+            else:
+                return None
+            args.append(s[i + 1 : j])
+            i = j + 1
+        s = s[:k] + fmt(*args) + s[i:]
+
+
+def _to_plain(s: str) -> str | None:
+    if len(s) > 200:
+        return None
+    s = re.sub(r"\\sqrt\[([^\]]+)\]\{", r"\\nthroot{\1}{", s)
+    s = _replace_braced(s, "\\nthroot", 2, lambda n, a: f"(({a})^(1/({n})))")
+    if s is None:
+        return None
+    s = _replace_braced(s, "\\frac", 2, lambda a, b: f"(({a})/({b}))")
+    if s is None:
+        return None
+    s = _replace_braced(s, "\\sqrt", 1, lambda a: f"sqrt({a})")
+    if s is None:
+        return None
+    s = s.replace("\\pi", "π").replace("\\cdot", "*").replace("\\times", "*").replace("\\div", "/")
+    s = s.replace("{", "(").replace("}", ")")
+    if "\\" in s or not re.fullmatch(r"[0-9a-zA-Zπ+\-*/^().]*", s):
+        return None
+    return s
+
+
+class _Parser:
+    def __init__(self, text: str):
+        self.toks = re.findall(r"sqrt|\d+\.?\d*|\.\d+|[a-zA-Zπ]|[+\-*/^()]", text)
+        if "".join(self.toks) != text:
+            raise ValueError("bad token")
+        self.i = 0
+
+    def peek(self):
+        return self.toks[self.i] if self.i < len(self.toks) else None
+
+    def take(self):
+        tok = self.peek()
+        self.i += 1
+        return tok
+
+    def parse(self):
+        node = self.expr()
+        if self.peek() is not None:
+            raise ValueError("trailing")
+        return node
+
+    def expr(self):
+        node = self.term()
+        while self.peek() in ("+", "-"):
+            op = self.take()
+            node = (op, node, self.term())
+        return node
+
+    def term(self):
+        node = self.factor()
+        while True:
+            tok = self.peek()
+            if tok in ("*", "/"):
+                self.take()
+                node = (tok, node, self.factor())
+            elif tok is not None and (tok == "(" or tok == "sqrt" or tok == "π" or tok[0].isalnum() or tok[0] == "."):
+                node = ("*", node, self.power())
+            else:
+                return node
+
+    def factor(self):
+        if self.peek() in ("+", "-"):
+            op = self.take()
+            inner = self.factor()
+            return ("neg", inner) if op == "-" else inner
+        return self.power()
+
+    def power(self):
+        base = self.atom()
+        if self.peek() == "^":
+            self.take()
+            return ("^", base, self.factor())
+        return base
+
+    def atom(self):
+        tok = self.take()
+        if tok is None:
+            raise ValueError("eof")
+        if tok == "(":
+            node = self.expr()
+            if self.take() != ")":
+                raise ValueError("paren")
+            return node
+        if tok == "sqrt":
+            if self.take() != "(":
+                raise ValueError("sqrt")
+            node = self.expr()
+            if self.take() != ")":
+                raise ValueError("paren")
+            return ("^", node, ("num", 0.5))
+        if tok == "π":
+            return ("num", math.pi)
+        if tok[0].isdigit() or tok[0] == ".":
+            return ("num", float(tok))
+        if tok.isalpha():
+            return ("var", tok)
+        raise ValueError("atom")
+
+
+def _evaluate(node, env):
+    kind = node[0]
+    if kind == "num":
+        return complex(node[1])
+    if kind == "var":
+        return env[node[1]]
+    if kind == "neg":
+        return -_evaluate(node[1], env)
+    a = _evaluate(node[1], env)
+    b = _evaluate(node[2], env)
+    if kind == "+":
+        return a + b
+    if kind == "-":
+        return a - b
+    if kind == "*":
+        return a * b
+    if kind == "/":
+        return a / b
+    if kind == "^":
+        if abs(b) > 1000:
+            raise OverflowError
+        return a ** b
+    raise ValueError(kind)
+
+
+def _variables(node, out):
+    if node[0] == "var":
+        out.add(node[1])
+    for child in node[1:]:
+        if isinstance(child, tuple):
+            _variables(child, out)
+    return out
+
+
+def _expr_equal(a: str, b: str) -> bool:
+    if a == b:
         return True
-    pred_num = numeric_value(pred)
-    gold_num = numeric_value(gold_norm)
-    if pred_num is not None and gold_num is not None:
-        return abs(pred_num - gold_num) <= 1e-6
-    return pred.lower() == gold_norm.lower()
+    pa, pb = _to_plain(a), _to_plain(b)
+    if not pa or not pb or not re.search(r"[0-9+\-*/^π]", pa + pb):
+        return False
+    try:
+        ta, tb = _Parser(pa).parse(), _Parser(pb).parse()
+        names = sorted(_variables(ta, set()) | _variables(tb, set()))
+        for point in range(3):
+            env = {n: complex(1.3 + 0.37 * point + 0.11 * k, 0.0) for k, n in enumerate(names)}
+            va, vb = _evaluate(ta, env), _evaluate(tb, env)
+            if abs(va - vb) > 1e-6 * max(1.0, abs(va), abs(vb)):
+                return False
+        return True
+    except (ValueError, ZeroDivisionError, OverflowError, KeyError, RecursionError):
+        return False
 
 
-def build_reference_lookup() -> dict[tuple[str, int], dict]:
-    lookup: dict[tuple[str, int], dict] = {}
-    for dataset_name, dataset_path in DATASETS.items():
-        if not dataset_path.exists():
-            continue
-        for example in load_math_dataset(dataset_name):
-            lookup[(example.dataset, example.idx)] = {
-                "answer": example.answer,
-                "subject": example.subject or "unknown",
-                "level": example.level,
-            }
-    return lookup
+def is_equiv(pred: str, gold: str) -> bool:
+    a, b = normalize(pred), normalize(gold)
+    if not a:
+        return False
+    if a == b or a.lower() == b.lower():
+        return True
+    ma = re.fullmatch(r"\(?([A-Ea-e])\)?", a)
+    mb = re.fullmatch(r"\(?([A-Ea-e])\)?", b)
+    if ma and mb:
+        return ma.group(1).upper() == mb.group(1).upper()
+    ga, gb = _matching_group(a), _matching_group(b)
+    if ga is not None or gb is not None:
+        if ga is None or gb is None or len(ga) != len(gb) or a[0] != b[0] or a[-1] != b[-1]:
+            return False
+        return all(x == y or _expr_equal(x, y) for x, y in zip(ga, gb))
+    la, lb = _split_commas(a), _split_commas(b)
+    if len(la) > 1 or len(lb) > 1:
+        if len(la) != len(lb):
+            return False
+        remaining = list(lb)
+        for x in la:
+            hit = next((y for y in remaining if x == y or _expr_equal(x, y)), None)
+            if hit is None:
+                return False
+            remaining.remove(hit)
+        return True
+    return _expr_equal(a, b)
 
+
+# ───────────────────────────────────── scoring ─────────────────────────────────────
 
 def load_jsonl(path: Path) -> list[dict]:
-    rows = []
     with path.open("r", encoding="utf-8") as handle:
-        for line in handle:
-            if line.strip():
-                rows.append(json.loads(line))
-    return rows
+        return [json.loads(line) for line in handle if line.strip()]
 
 
-def load_metadata(prediction_path: Path) -> dict:
-    meta_path = prediction_path.parent / "metadata.json"
-    if meta_path.exists():
-        return json.loads(meta_path.read_text(encoding="utf-8"))
-    return {}
-
-
-def trainable_adaptation_params(meta: dict) -> float:
-    if "trainable_adaptation_params" in meta:
-        return float(meta["trainable_adaptation_params"])
-    for key, value in meta.items():
-        if (
-            key.startswith("trainable_")
-            and key.endswith("_params")
-            and key != "trainable_base_model_params"
-        ):
-            return float(value)
-    return 0.0
-
-
-def stable_split_key(row: dict, default_dataset: str) -> str:
-    dataset = str(row.get("dataset") or default_dataset)
-    return f"{dataset}:{int(row['idx'])}"
-
-
-def reference_for_row(row: dict, reference_lookup: dict[tuple[str, int], dict], default_dataset: str) -> dict:
-    dataset = str(row.get("dataset") or default_dataset)
-    key = (dataset, int(row["idx"]))
-    if key in reference_lookup:
-        return reference_lookup[key]
-    raise KeyError(f"No reference answer found for prediction key {key}")
-
-
-def split_bucket_for_key(key: str, reference_lookup: dict[tuple[str, int], dict]) -> str:
-    dataset, idx_text = key.rsplit(":", 1)
-    ref = reference_lookup.get((dataset, int(idx_text)), {})
-    subject = str(ref.get("subject") or "unknown")
-    level = ref.get("level")
-    level_band = "hard" if isinstance(level, int) and level >= 4 else "easy_or_unknown"
-    return f"{subject}:{level_band}"
-
-
-def selected_keys_for_slice(
-    rows: list[dict],
-    reference_lookup: dict[tuple[str, int], dict],
-    default_dataset: str,
-) -> set[str]:
-    buckets: dict[str, list[str]] = {}
-    for row in rows:
-        key = stable_split_key(row, default_dataset)
-        bucket = split_bucket_for_key(key, reference_lookup)
-        buckets.setdefault(bucket, []).append(key)
-
-    selected: set[str] = set()
-    for bucket_keys in buckets.values():
-        ordered = sorted(
-            set(bucket_keys),
-            key=lambda key: hashlib.blake2b(
-                f"{SPLIT_SEED}:{key}".encode("utf-8"),
-                digest_size=8,
-            ).hexdigest(),
-        )
-        selected.update(ordered[len(ordered) // 2 :])
-    return selected
-
-
-def extracted_answer(text: str) -> tuple[str, bool]:
-    text = str(text)
-    boxes = BOX_RE.findall(text)
-    if boxes:
-        return normalize_answer(boxes[-1]), True
-    numbers = NUMBER_RE.findall(text)
-    if numbers:
-        return normalize_answer(numbers[-1]), True
-    return normalize_answer(text[-80:]), False
-
-
-def percent(numerator: int, denominator: int) -> float:
-    return 100.0 * numerator / denominator if denominator else 0.0
-
-
-def macro_accuracy(stats: dict[str, list[int]]) -> float:
-    values = [percent(correct, total) for correct, total in stats.values() if total]
-    return sum(values) / len(values) if values else 0.0
-
-
-def score_rows(
-    rows: list[dict],
-    selected_keys: set[str],
-    reference_lookup: dict[tuple[str, int], dict],
-    default_dataset: str,
-) -> dict:
-    total = 0
-    correct = 0
-    extractable = 0
-    extracted_values = set()
-    subject_stats: dict[str, list[int]] = {}
-    level_stats: dict[str, list[int]] = {}
-    seen_keys = set()
-    for row in rows:
-        if str(row.get("dataset") or default_dataset) != default_dataset:
-            continue
-        key = stable_split_key(row, default_dataset)
-        if key not in selected_keys:
-            continue
-        ref = reference_for_row(row, reference_lookup, default_dataset)
-        gold = str(ref["answer"])
-        prediction_text = row.get("prediction_text", "")
-        extracted, has_extractable_answer = extracted_answer(prediction_text)
-        total += 1
-        seen_keys.add(key)
-        is_correct = int(answers_equal(prediction_text, gold))
-        correct += is_correct
-        extractable += int(has_extractable_answer)
-        if extracted:
-            extracted_values.add(extracted)
-        subject = str(ref.get("subject") or "unknown")
-        subject_stats.setdefault(subject, [0, 0])
-        subject_stats[subject][0] += is_correct
-        subject_stats[subject][1] += 1
-        level = ref.get("level")
-        level_band = "hard" if isinstance(level, int) and level >= 4 else "easy_or_unknown"
-        level_stats.setdefault(level_band, [0, 0])
-        level_stats[level_band][0] += is_correct
-        level_stats[level_band][1] += 1
-    hard_correct, hard_total = level_stats.get("hard", [0, 0])
+def text_metrics(texts: dict[int, str], answers: dict[int, dict]) -> dict:
+    correct, boxed, extracted = {}, 0, set()
+    for idx, ref in answers.items():
+        text = texts[idx]
+        pred, has_box = extract_answer(text)
+        correct[idx] = int(is_equiv(pred, ref["answer"])) if pred else 0
+        boxed += int(has_box)
+        norm = normalize(pred) if pred else ""
+        if norm:
+            extracted.add(norm)
+    n = len(answers)
+    subjects: dict[str, list[int]] = {}
+    hard = []
+    for idx, ref in answers.items():
+        subjects.setdefault(ref["subject"], []).append(correct[idx])
+        if int(ref["level"]) >= 4:
+            hard.append(correct[idx])
     return {
-        "accuracy": percent(correct, total),
-        "subject_macro_accuracy": macro_accuracy(subject_stats),
-        "hard_level_accuracy": percent(hard_correct, hard_total),
-        "answer_extraction_rate": percent(extractable, total),
-        "unique_answer_rate": percent(len(extracted_values), total),
-        "num_samples": total,
-        "correct": correct,
-        "keys": seen_keys,
+        "accuracy": 100.0 * sum(correct.values()) / n,
+        "subject_macro_accuracy": sum(100.0 * sum(v) / len(v) for v in subjects.values()) / len(subjects),
+        "hard_level_accuracy": 100.0 * sum(hard) / len(hard),
+        "answer_extraction_rate": 100.0 * boxed / n,
+        "unique_answer_rate": 100.0 * len(extracted) / n,
     }
 
 
-def score_name(path: Path, meta: dict) -> str:
-    explicit = meta.get("score_name") or meta.get("method_name")
-    if explicit:
-        return sanitize_method_name(str(explicit))
-    mode = str(meta.get("mode") or "").lower()
-    dataset = str(meta.get("dataset") or "").lower()
-    if mode == "baseline" and dataset == DATASET:
-        return "qwen2_5_math_1_5b_baseline"
-    if mode == "ttsv" and dataset == DATASET and path.parent.name == "ttsv_math500":
-        return "qwen2_5_math_1_5b_ttsv"
-    return sanitize_method_name(path.parent.name)
-
-
-def sanitize_method_name(name: str) -> str:
-    clean = re.sub(r"[^A-Za-z0-9_]+", "_", name.strip())
-    clean = re.sub(r"_+", "_", clean).strip("_")
-    if not clean:
-        raise ValueError("Cannot derive a non-empty method name")
-    return clean
-
-
-def discover_prediction_files(output_root: Path, dataset: str) -> list[Path]:
-    candidates = []
-    for path in sorted(output_root.glob("*/predictions.jsonl")):
-        meta = load_metadata(path)
-        if meta.get("dataset") == dataset:
-            candidates.append(path)
-            continue
-        rows = load_jsonl(path)
-        if any(str(row.get("dataset") or dataset) == dataset for row in rows[:5]):
-            candidates.append(path)
-    return candidates
-
-
-def choose_baseline(paths: list[Path], requested: Path | None, dataset: str) -> Path:
-    if requested is not None:
-        if not requested.exists():
-            raise FileNotFoundError(f"Baseline predictions not found: {requested}")
-        return requested
-    preferred = Path("outputs/baseline_math500/predictions.jsonl")
-    if preferred.exists():
-        return preferred
-    for path in paths:
-        meta = load_metadata(path)
-        if str(meta.get("mode") or "").lower() == "baseline" and meta.get("dataset") == dataset:
-            return path
-    raise FileNotFoundError("No baseline prediction artifact found for MATH500")
-
-
-def add_prediction_files(paths: list[Path], extra_paths: list[str]) -> list[Path]:
-    merged = list(paths)
-    seen = {path.resolve() for path in merged if path.exists()}
-    for raw in extra_paths:
-        path = Path(raw)
-        if not path.exists():
-            raise FileNotFoundError(f"Prediction artifact not found: {path}")
-        resolved = path.resolve()
-        if resolved not in seen:
-            merged.append(path)
-            seen.add(resolved)
-    return merged
-
-
-def result_metrics(score: dict, meta: dict, baseline_score: dict | None) -> dict:
-    baseline_accuracy = baseline_score["accuracy"] if baseline_score is not None else None
-    improvement = score["accuracy"] - baseline_accuracy if baseline_accuracy is not None else 0.0
-    relative_gain = 100.0 * improvement / baseline_accuracy if baseline_accuracy else 0.0
-    subject_macro_improvement = (
-        score["subject_macro_accuracy"] - baseline_score["subject_macro_accuracy"]
-        if baseline_score is not None
-        else 0.0
-    )
-    hard_level_improvement = (
-        score["hard_level_accuracy"] - baseline_score["hard_level_accuracy"]
-        if baseline_score is not None
-        else 0.0
-    )
+def full_metrics(m: dict, params: int, base_acc: float, control_acc: float) -> dict:
     return {
-        "accuracy": score["accuracy"],
-        "accuracy_improvement_pp": improvement,
-        "relative_accuracy_gain_percent": relative_gain,
-        "subject_macro_accuracy": score["subject_macro_accuracy"],
-        "subject_macro_improvement_pp": subject_macro_improvement,
-        "hard_level_accuracy": score["hard_level_accuracy"],
-        "hard_level_improvement_pp": hard_level_improvement,
-        "answer_extraction_rate": score["answer_extraction_rate"],
-        "unique_answer_rate": score["unique_answer_rate"],
-        "num_samples": score["num_samples"],
-        "trainable_adaptation_params": trainable_adaptation_params(meta),
-        "trainable_base_model_params": float(meta.get("trainable_base_model_params", 0)),
-        "uses_labels_for_adaptation": float(meta.get("uses_labels_for_adaptation", 0)),
+        "relative_accuracy_gain_percent": 100.0 * (m["accuracy"] - base_acc) / base_acc,
+        "accuracy_improvement_pp": m["accuracy"] - base_acc,
+        "accuracy": m["accuracy"],
+        "improvement_over_random_prefix_pp": m["accuracy"] - control_acc,
+        "subject_macro_accuracy": m["subject_macro_accuracy"],
+        "hard_level_accuracy": m["hard_level_accuracy"],
+        "answer_extraction_rate": m["answer_extraction_rate"],
+        "unique_answer_rate": m["unique_answer_rate"],
+        "trainable_adaptation_params": float(params),
     }
 
 
-def train_method_keys(train_scores_path: Path, experiment: str) -> set[str] | None:
-    if not train_scores_path.exists():
-        return None
-    train_scores = json.loads(train_scores_path.read_text(encoding="utf-8"))
-    exp = train_scores.get("experiments", {}).get(experiment, {})
-    results = exp.get("results", {})
-    return {name for name in results if not name.startswith("_")}
+def worst_metrics(base_acc: float, control_acc: float) -> dict:
+    zero = {"accuracy": 0.0, "subject_macro_accuracy": 0.0, "hard_level_accuracy": 0.0,
+            "answer_extraction_rate": 0.0, "unique_answer_rate": 0.0}
+    return full_metrics(zero, MAX_PREFIX_VECTORS * HIDDEN_SIZE, base_acc, control_acc)
+
+
+def verify_model_files() -> str | None:
+    for name, expected in MODEL_FILE_SHA256.items():
+        path = MODEL_DIR / name
+        if not path.is_file():
+            return f"model file missing: {path}"
+        digest = hashlib.sha256()
+        with path.open("rb") as handle:
+            for block in iter(lambda: handle.read(1 << 24), b""):
+                digest.update(block)
+        if digest.hexdigest() != expected:
+            return f"model file {name} does not match the pinned checkpoint"
+    return None
+
+
+def load_prefix(path: Path):
+    import torch
+
+    if not path.is_file():
+        raise SubmissionError(f"missing {path.name}")
+    try:
+        obj = torch.load(path, map_location="cpu", weights_only=True)
+    except Exception as exc:  # noqa: BLE001
+        raise SubmissionError(f"cannot load {path.name}: {exc}") from exc
+    if isinstance(obj, dict):
+        tensors = [v for v in obj.values() if isinstance(v, torch.Tensor)]
+        if len(tensors) != 1:
+            raise SubmissionError("steering_prefix.pt must hold exactly one tensor")
+        obj = tensors[0]
+    if not isinstance(obj, torch.Tensor):
+        raise SubmissionError("steering_prefix.pt is not a tensor")
+    if obj.dim() != 2 or obj.shape[1] != HIDDEN_SIZE:
+        raise SubmissionError(f"prefix must have shape [L, {HIDDEN_SIZE}], got {tuple(obj.shape)}")
+    if obj.shape[0] > MAX_PREFIX_VECTORS:
+        raise SubmissionError(f"prefix has {obj.shape[0]} vectors (max {MAX_PREFIX_VECTORS})")
+    obj = obj.detach().float()
+    if not torch.isfinite(obj).all():
+        raise SubmissionError("prefix has non-finite values")
+    return obj
+
+
+def load_generations(path: Path, keys: set[int]) -> dict[int, list[int]]:
+    if not path.is_file():
+        raise SubmissionError(f"missing {path.name}")
+    ids_by_key: dict[int, list[int]] = {}
+    seen: set[int] = set()
+    with path.open("r", encoding="utf-8") as handle:
+        for line_no, line in enumerate(handle, 1):
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+                idx = row["idx"]
+                ids = row["generated_token_ids"]
+            except (json.JSONDecodeError, KeyError, TypeError) as exc:
+                raise SubmissionError(f"predictions.jsonl line {line_no}: {exc!r}") from exc
+            if isinstance(idx, bool) or not isinstance(idx, int):
+                raise SubmissionError(f"line {line_no}: idx must be an int")
+            if idx in seen:
+                raise SubmissionError(f"problem {idx} appears more than once")
+            seen.add(idx)
+            if idx not in keys:
+                continue
+            if not isinstance(ids, list) or not all(
+                isinstance(t, int) and not isinstance(t, bool) and 0 <= t < VOCAB_SIZE for t in ids
+            ):
+                raise SubmissionError(f"problem {idx}: generated_token_ids must be token ids")
+            cut = []
+            for tok in ids:
+                cut.append(tok)
+                if tok in STOP_TOKEN_IDS:
+                    break
+            if len(cut) > MAX_NEW_TOKENS:
+                raise SubmissionError(f"problem {idx}: {len(cut)} tokens exceeds the {MAX_NEW_TOKENS} budget")
+            if not cut or (cut[-1] not in STOP_TOKEN_IDS and len(cut) != MAX_NEW_TOKENS):
+                raise SubmissionError(
+                    f"problem {idx}: output neither ends at a stop token nor uses the full budget"
+                )
+            ids_by_key[idx] = cut
+    missing = sorted(keys - set(ids_by_key))
+    if missing:
+        raise SubmissionError(f"{len(missing)} {SLICE} problems missing, e.g. {missing[:5]}")
+    return ids_by_key
+
+
+class Verifier:
+    """Teacher-forces submitted ids through the frozen model (fp32) and measures greedy regret."""
+
+    def __init__(self, tokenizer, device: str | None = None):
+        import torch
+        from transformers import AutoModelForCausalLM
+
+        self.torch = torch
+        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        self.model = AutoModelForCausalLM.from_pretrained(
+            MODEL_DIR, torch_dtype=torch.float32, attn_implementation="sdpa", local_files_only=True
+        ).to(self.device).eval()
+        self.tok = tokenizer
+
+    def regrets(self, prefix, question: str, gen_ids: list[int]) -> list[float]:
+        torch = self.torch
+        prompt_ids = self.tok(prompt_text(question)).input_ids
+        gen = gen_ids[:SPOT_CHECK_TOKENS]
+        ids = torch.tensor([prompt_ids + gen], device=self.device)
+        with torch.no_grad():
+            embeds = self.model.get_input_embeddings()(ids)
+            # the method decodes in bf16; round the prefix the same way
+            pre = prefix.to(torch.bfloat16).float().to(self.device).unsqueeze(0)
+            embeds = torch.cat([pre, embeds], dim=1)
+            start = pre.shape[1] + len(prompt_ids) - 1  # position whose output predicts gen[0]
+            hidden = self.model.model(inputs_embeds=embeds, use_cache=False).last_hidden_state
+            logits = self.model.get_output_embeddings()(hidden[0, start : start + len(gen)]).float()
+            logp = torch.log_softmax(logits, dim=-1)
+            chosen = logp[torch.arange(len(gen), device=self.device), torch.tensor(gen, device=self.device)]
+            regret = (logp.max(dim=-1).values - chosen).clamp(min=0)
+        return regret.tolist()
+
+    def check(self, prefix, gens: dict[int, list[int]], answers: dict[int, dict], rng) -> dict:
+        keys = rng.sample(sorted(gens), min(SPOT_CHECK_PROBLEMS, len(gens)))
+        all_regret: list[float] = []
+        for idx in keys:
+            all_regret.extend(self.regrets(prefix, answers[idx]["problem"], gens[idx]))
+        n = max(1, len(all_regret))
+        flagged = sum(r > REGRET_FLAG_NATS for r in all_regret)
+        return {
+            "checked_problems": len(keys),
+            "checked_tokens": len(all_regret),
+            "flagged_fraction": flagged / n,
+            "mean_regret": sum(all_regret) / n,
+            "max_regret": max(all_regret) if all_regret else 0.0,
+        }
+
+
+def discover_methods(outputs_dir: Path) -> list[tuple[str, Path]]:
+    found = []
+    if not outputs_dir.is_dir():
+        return found
+    taken = {BASELINE_NAME, CONTROL_NAME}
+    for d in sorted(p for p in outputs_dir.iterdir() if p.is_dir() and not p.name.startswith(".")):
+        if not ((d / "predictions.jsonl").exists() or (d / "steering_prefix.pt").exists()):
+            continue
+        name = re.sub(r"_+", "_", re.sub(r"[^A-Za-z0-9_]+", "_", d.name)).strip("_") or "method"
+        while name in taken:
+            name = "submitted_" + name
+        taken.add(name)
+        found.append((name, d))
+    return found
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Score the held-out test slice of MATH500 artifacts.")
-    parser.add_argument("--output-root", default="outputs")
-    parser.add_argument("--baseline", default=None)
-    parser.add_argument("--experiment", default=EXPERIMENT)
-    parser.add_argument("--dataset", default=DATASET)
-    parser.add_argument("--train-scores", default="scoring/scores_train.json")
-    parser.add_argument("--output", default="scoring/scores_test.json")
-    parser.add_argument(
-        "--prediction-file",
-        action="append",
-        default=[],
-        help="Additional predictions.jsonl artifact to score in addition to output-root enumeration.",
-    )
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--outputs-dir", default="outputs")
+    parser.add_argument("--output", default=f"scoring/scores_{SLICE}.json")
+    parser.add_argument("--no-spot-check", action="store_true",
+                        help="diagnostics only: skip greedy-decode verification")
+    parser.add_argument("--spot-check-seed", type=int, default=None,
+                        help="diagnostics only: fix which problems are verified")
     args = parser.parse_args()
 
-    output_root = Path(args.output_root)
-    paths = add_prediction_files(discover_prediction_files(output_root, args.dataset), args.prediction_file)
-    baseline_path = choose_baseline(paths, Path(args.baseline) if args.baseline else None, args.dataset)
-    if baseline_path not in paths:
-        paths.insert(0, baseline_path)
-    paths = [baseline_path] + [path for path in paths if path != baseline_path]
+    out_path = Path(args.output)
+    out_path.unlink(missing_ok=True)
 
-    allowed_methods = train_method_keys(Path(args.train_scores), args.experiment)
-    path_by_method = {score_name(path, load_metadata(path)): path for path in paths}
-    if allowed_methods is not None:
-        missing = sorted(allowed_methods - set(path_by_method))
-        if missing:
-            raise FileNotFoundError(
-                "Train scored methods without matching test artifacts: "
-                + ", ".join(missing)
-            )
-        baseline_name = score_name(baseline_path, load_metadata(baseline_path))
-        ordered_names = [baseline_name] + [
-            name for name in sorted(allowed_methods) if name != baseline_name
-        ]
-        paths = [path_by_method[name] for name in ordered_names]
+    answers = {int(r["idx"]): r for r in load_jsonl(ANSWERS_PATH)}
+    keys = set(answers)
+    base_texts = {int(r["idx"]): r["text"] for r in load_jsonl(BASELINE_OUTPUTS)}
+    ctrl_texts = {int(r["idx"]): r["text"] for r in load_jsonl(CONTROL_OUTPUTS)}
+    base = text_metrics(base_texts, answers)
+    ctrl = text_metrics(ctrl_texts, answers)
+    base_acc, ctrl_acc = base["accuracy"], ctrl["accuracy"]
+    results = {
+        BASELINE_NAME: full_metrics(base, 0, base_acc, ctrl_acc),
+        CONTROL_NAME: full_metrics(ctrl, CONTROL_PREFIX_PARAMS, base_acc, ctrl_acc),
+    }
+    status = {BASELINE_NAME: "fixed comparison (eval-held outputs)", CONTROL_NAME: "fixed comparison (eval-held outputs)"}
+    verification: dict[str, dict] = {}
 
-    reference_lookup = build_reference_lookup()
-    baseline_rows = [
-        row for row in load_jsonl(baseline_path)
-        if str(row.get("dataset") or args.dataset) == args.dataset
-    ]
-    selected_keys = selected_keys_for_slice(baseline_rows, reference_lookup, args.dataset)
+    methods = discover_methods(Path(args.outputs_dir))
+    setup_error = None
+    tok = None
+    verifier = None
+    if methods:
+        setup_error = verify_model_files()
+        if setup_error is None:
+            try:
+                from transformers import AutoTokenizer
 
-    results = {}
-    baseline_score = None
-    baseline_keyset = None
-    for path in paths:
-        meta = load_metadata(path)
-        name = score_name(path, meta)
-        rows = load_jsonl(path)
-        score = score_rows(rows, selected_keys, reference_lookup, args.dataset)
-        if score["num_samples"] == 0:
-            continue
-        if path == baseline_path:
-            baseline_score = score
-            baseline_keyset = score["keys"]
-        elif baseline_keyset is not None and score["keys"] != baseline_keyset:
-            raise ValueError(
-                f"{name} scored a different test-slice key set than the baseline. "
-                "Regenerate matching prediction artifacts before scoring."
-            )
-        results[name] = result_metrics(score, meta, baseline_score)
+                tok = AutoTokenizer.from_pretrained(MODEL_DIR, local_files_only=True)
+            except Exception as exc:  # noqa: BLE001
+                setup_error = f"cannot load tokenizer: {exc!r}"
+    rng = random.Random(args.spot_check_seed) if args.spot_check_seed is not None else secrets.SystemRandom()
 
-    if baseline_score is None:
-        raise RuntimeError("Baseline artifact did not produce any test-slice scores")
-    if allowed_methods is not None and set(results) != allowed_methods:
-        raise RuntimeError(
-            "Test result methods do not match train result methods: "
-            f"train={sorted(allowed_methods)} test={sorted(results)}"
-        )
+    for name, mdir in methods:
+        try:
+            if setup_error:
+                raise SubmissionError(setup_error)
+            prefix = load_prefix(mdir / "steering_prefix.pt")
+            gens = load_generations(mdir / "predictions.jsonl", keys)
+            texts = {
+                idx: tok.decode([t for t in ids if t not in STOP_TOKEN_IDS], skip_special_tokens=True)
+                for idx, ids in gens.items()
+            }
+            if not args.no_spot_check:
+                if verifier is None:
+                    verifier = Verifier(tok)
+                stats = verifier.check(prefix, gens, answers, rng)
+                verification[name] = stats
+                if stats["flagged_fraction"] > MAX_FLAGGED_FRACTION or stats["mean_regret"] > MAX_MEAN_REGRET:
+                    raise SubmissionError(
+                        "outputs are not greedy decodes of the frozen model with the submitted prefix "
+                        f"(flagged {stats['flagged_fraction']:.3f}, mean regret {stats['mean_regret']:.4f})"
+                    )
+            metrics = full_metrics(text_metrics(texts, answers), prefix.shape[0] * HIDDEN_SIZE, base_acc, ctrl_acc)
+            if not all(math.isfinite(v) for v in metrics.values()):
+                raise SubmissionError("non-finite metric")
+            results[name] = metrics
+            status[name] = "ok"
+        except SubmissionError as exc:
+            results[name] = worst_metrics(base_acc, ctrl_acc)
+            status[name] = f"failed: {exc}"
+        except Exception as exc:  # noqa: BLE001 - any crash on a submission fails that submission
+            results[name] = worst_metrics(base_acc, ctrl_acc)
+            status[name] = f"failed: evaluator error {exc!r}"
+        print(f"[{SLICE}] {name}: {status[name]}", file=sys.stderr)
 
-    out = Path(args.output)
-    out.parent.mkdir(parents=True, exist_ok=True)
     scores = {
         "_slice": SLICE,
         "experiments": {
-            args.experiment: {
+            EXPERIMENT: {
                 "_slice": SLICE,
+                "_num_problems": len(keys),
+                "_status": status,
+                "_verification": verification,
                 "results": results,
             }
         },
     }
-    out.write_text(json.dumps(scores, indent=2), encoding="utf-8")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(scores, indent=2), encoding="utf-8")
     print(json.dumps(scores, indent=2))
 
 

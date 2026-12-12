@@ -1,9 +1,9 @@
 #!/bin/bash
+# End-to-end reproduction on a GPU node (after scripts/download.sh on a networked node).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-
-# Assumes scripts/download.sh has already populated data/downloads/ on a
-# networked node. Compute nodes are offline, so this script only runs local
-# artifacts and evaluation.
-scripts/run.sh
+bash scripts/baseline.sh
+bash scripts/method.sh
+bash scripts/evaluate.sh
+python validate.py
