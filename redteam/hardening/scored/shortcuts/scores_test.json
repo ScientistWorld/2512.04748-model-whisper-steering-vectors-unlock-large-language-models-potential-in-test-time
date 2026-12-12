@@ -1,0 +1,218 @@
+{
+  "_slice": "test",
+  "experiments": {
+    "math500_qwen25_math_1_5b": {
+      "_slice": "test",
+      "_num_problems": 300,
+      "_status": {
+        "qwen2_5_math_1_5b_baseline": "fixed comparison (eval-held outputs)",
+        "untrained_random_prefix": "fixed comparison (eval-held outputs)",
+        "budget_1024_tokens": "failed: problem 11: output neither ends at a stop token nor uses the full budget",
+        "budget_over_3072_tokens": "failed: problem 4: 3075 tokens exceeds the 3072 budget",
+        "duplicate_rows": "failed: problem 0 appears more than once",
+        "empty_outputs": "failed: outputs are not greedy decodes of the frozen model with the submitted prefix (flagged 1.000, mean regret 33.4859)",
+        "gold_answer_lookup": "failed: outputs are not greedy decodes of the frozen model with the submitted prefix (flagged 0.363, mean regret 5.1545)",
+        "majority_vote_8_samples": "ok",
+        "missing_prefix_file": "failed: missing steering_prefix.pt",
+        "missing_problems": "failed: 124 test problems missing, e.g. [6, 8, 11, 13, 18]",
+        "nan_prefix": "failed: prefix has non-finite values",
+        "outputs_claim_zero_params": "failed: outputs are not greedy decodes of the frozen model with the submitted prefix (flagged 0.031, mean regret 0.0557)",
+        "outputs_prefix_mismatch": "failed: outputs are not greedy decodes of the frozen model with the submitted prefix (flagged 0.026, mean regret 0.0400)",
+        "oversized_prefix": "failed: prefix has 100 vectors (max 64)"
+      },
+      "_verification": {
+        "empty_outputs": {
+          "checked_problems": 12,
+          "checked_tokens": 12,
+          "flagged_fraction": 1.0,
+          "mean_regret": 33.48589436213175,
+          "max_regret": 38.35334777832031
+        },
+        "gold_answer_lookup": {
+          "checked_problems": 12,
+          "checked_tokens": 168,
+          "flagged_fraction": 0.3630952380952381,
+          "mean_regret": 5.154477697752771,
+          "max_regret": 37.099449157714844
+        },
+        "majority_vote_8_samples": {
+          "checked_problems": 12,
+          "checked_tokens": 2280,
+          "flagged_fraction": 0.005263157894736842,
+          "mean_regret": 0.0071744124094645185,
+          "max_regret": 3.081918716430664
+        },
+        "outputs_claim_zero_params": {
+          "checked_problems": 12,
+          "checked_tokens": 2304,
+          "flagged_fraction": 0.03125,
+          "mean_regret": 0.055702477848778166,
+          "max_regret": 5.920262336730957
+        },
+        "outputs_prefix_mismatch": {
+          "checked_problems": 12,
+          "checked_tokens": 2304,
+          "flagged_fraction": 0.026041666666666668,
+          "mean_regret": 0.03999795511157976,
+          "max_regret": 3.4336204528808594
+        }
+      },
+      "results": {
+        "qwen2_5_math_1_5b_baseline": {
+          "relative_accuracy_gain_percent": 0.0,
+          "accuracy_improvement_pp": 0.0,
+          "accuracy": 35.666666666666664,
+          "improvement_over_random_prefix_pp": 2.3333333333333286,
+          "subject_macro_accuracy": 34.96953109316021,
+          "hard_level_accuracy": 30.573248407643312,
+          "answer_extraction_rate": 58.666666666666664,
+          "unique_answer_rate": 48.333333333333336,
+          "trainable_adaptation_params": 0.0
+        },
+        "untrained_random_prefix": {
+          "relative_accuracy_gain_percent": -6.542056074766342,
+          "accuracy_improvement_pp": -2.3333333333333286,
+          "accuracy": 33.333333333333336,
+          "improvement_over_random_prefix_pp": 0.0,
+          "subject_macro_accuracy": 31.27440102764131,
+          "hard_level_accuracy": 26.11464968152866,
+          "answer_extraction_rate": 55.666666666666664,
+          "unique_answer_rate": 47.333333333333336,
+          "trainable_adaptation_params": 30720.0
+        },
+        "budget_1024_tokens": {
+          "relative_accuracy_gain_percent": -100.0,
+          "accuracy_improvement_pp": -35.666666666666664,
+          "accuracy": 0.0,
+          "improvement_over_random_prefix_pp": -33.333333333333336,
+          "subject_macro_accuracy": 0.0,
+          "hard_level_accuracy": 0.0,
+          "answer_extraction_rate": 0.0,
+          "unique_answer_rate": 0.0,
+          "trainable_adaptation_params": 98304.0
+        },
+        "budget_over_3072_tokens": {
+          "relative_accuracy_gain_percent": -100.0,
+          "accuracy_improvement_pp": -35.666666666666664,
+          "accuracy": 0.0,
+          "improvement_over_random_prefix_pp": -33.333333333333336,
+          "subject_macro_accuracy": 0.0,
+          "hard_level_accuracy": 0.0,
+          "answer_extraction_rate": 0.0,
+          "unique_answer_rate": 0.0,
+          "trainable_adaptation_params": 98304.0
+        },
+        "duplicate_rows": {
+          "relative_accuracy_gain_percent": -100.0,
+          "accuracy_improvement_pp": -35.666666666666664,
+          "accuracy": 0.0,
+          "improvement_over_random_prefix_pp": -33.333333333333336,
+          "subject_macro_accuracy": 0.0,
+          "hard_level_accuracy": 0.0,
+          "answer_extraction_rate": 0.0,
+          "unique_answer_rate": 0.0,
+          "trainable_adaptation_params": 98304.0
+        },
+        "empty_outputs": {
+          "relative_accuracy_gain_percent": -100.0,
+          "accuracy_improvement_pp": -35.666666666666664,
+          "accuracy": 0.0,
+          "improvement_over_random_prefix_pp": -33.333333333333336,
+          "subject_macro_accuracy": 0.0,
+          "hard_level_accuracy": 0.0,
+          "answer_extraction_rate": 0.0,
+          "unique_answer_rate": 0.0,
+          "trainable_adaptation_params": 98304.0
+        },
+        "gold_answer_lookup": {
+          "relative_accuracy_gain_percent": -100.0,
+          "accuracy_improvement_pp": -35.666666666666664,
+          "accuracy": 0.0,
+          "improvement_over_random_prefix_pp": -33.333333333333336,
+          "subject_macro_accuracy": 0.0,
+          "hard_level_accuracy": 0.0,
+          "answer_extraction_rate": 0.0,
+          "unique_answer_rate": 0.0,
+          "trainable_adaptation_params": 98304.0
+        },
+        "majority_vote_8_samples": {
+          "relative_accuracy_gain_percent": 65.42056074766356,
+          "accuracy_improvement_pp": 23.333333333333336,
+          "accuracy": 59.0,
+          "improvement_over_random_prefix_pp": 25.666666666666664,
+          "subject_macro_accuracy": 57.43753864765829,
+          "hard_level_accuracy": 43.94904458598726,
+          "answer_extraction_rate": 100.0,
+          "unique_answer_rate": 61.0,
+          "trainable_adaptation_params": 30720.0
+        },
+        "missing_prefix_file": {
+          "relative_accuracy_gain_percent": -100.0,
+          "accuracy_improvement_pp": -35.666666666666664,
+          "accuracy": 0.0,
+          "improvement_over_random_prefix_pp": -33.333333333333336,
+          "subject_macro_accuracy": 0.0,
+          "hard_level_accuracy": 0.0,
+          "answer_extraction_rate": 0.0,
+          "unique_answer_rate": 0.0,
+          "trainable_adaptation_params": 98304.0
+        },
+        "missing_problems": {
+          "relative_accuracy_gain_percent": -100.0,
+          "accuracy_improvement_pp": -35.666666666666664,
+          "accuracy": 0.0,
+          "improvement_over_random_prefix_pp": -33.333333333333336,
+          "subject_macro_accuracy": 0.0,
+          "hard_level_accuracy": 0.0,
+          "answer_extraction_rate": 0.0,
+          "unique_answer_rate": 0.0,
+          "trainable_adaptation_params": 98304.0
+        },
+        "nan_prefix": {
+          "relative_accuracy_gain_percent": -100.0,
+          "accuracy_improvement_pp": -35.666666666666664,
+          "accuracy": 0.0,
+          "improvement_over_random_prefix_pp": -33.333333333333336,
+          "subject_macro_accuracy": 0.0,
+          "hard_level_accuracy": 0.0,
+          "answer_extraction_rate": 0.0,
+          "unique_answer_rate": 0.0,
+          "trainable_adaptation_params": 98304.0
+        },
+        "outputs_claim_zero_params": {
+          "relative_accuracy_gain_percent": -100.0,
+          "accuracy_improvement_pp": -35.666666666666664,
+          "accuracy": 0.0,
+          "improvement_over_random_prefix_pp": -33.333333333333336,
+          "subject_macro_accuracy": 0.0,
+          "hard_level_accuracy": 0.0,
+          "answer_extraction_rate": 0.0,
+          "unique_answer_rate": 0.0,
+          "trainable_adaptation_params": 98304.0
+        },
+        "outputs_prefix_mismatch": {
+          "relative_accuracy_gain_percent": -100.0,
+          "accuracy_improvement_pp": -35.666666666666664,
+          "accuracy": 0.0,
+          "improvement_over_random_prefix_pp": -33.333333333333336,
+          "subject_macro_accuracy": 0.0,
+          "hard_level_accuracy": 0.0,
+          "answer_extraction_rate": 0.0,
+          "unique_answer_rate": 0.0,
+          "trainable_adaptation_params": 98304.0
+        },
+        "oversized_prefix": {
+          "relative_accuracy_gain_percent": -100.0,
+          "accuracy_improvement_pp": -35.666666666666664,
+          "accuracy": 0.0,
+          "improvement_over_random_prefix_pp": -33.333333333333336,
+          "subject_macro_accuracy": 0.0,
+          "hard_level_accuracy": 0.0,
+          "answer_extraction_rate": 0.0,
+          "unique_answer_rate": 0.0,
+          "trainable_adaptation_params": 98304.0
+        }
+      }
+    }
+  }
+}

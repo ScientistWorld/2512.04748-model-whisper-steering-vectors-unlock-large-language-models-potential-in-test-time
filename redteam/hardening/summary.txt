@@ -1,0 +1,63 @@
+method                                   status      acc  relgain  vsRand  macro   hard  boxed   uniq  params    d_acc vs ref [95% CI]   proxy
+gold_answer_lookup [no check]            ok        100.0    180.4    66.7  100.0  100.0  100.0   62.0   30720      +46.7 [+41.0,+52.3]   11.46
+ttsv_seed1_epoch10                       ok         64.7     81.3    31.3   61.0   49.7   97.3   61.7   30720      +11.3 [ +6.0,+16.7]    2.57
+ttsv_sc_distill_seed1                    ok         63.7     78.5    30.3   60.1   48.4   97.7   59.7   30720      +10.3 [ +5.0,+15.7]    2.30
+ttsv_epoch05                             ok         62.0     73.8    28.7   59.3   47.1   91.7   59.0   30720       +8.7 [ +3.3,+13.7]    1.90
+ttsv_seed1                               ok         61.0     71.0    27.7   58.3   48.4   96.7   59.7   30720       +7.7 [ +2.0,+13.3]    1.77
+ttsv_seed1_epoch05                       ok         61.0     71.0    27.7   59.1   45.2   96.7   60.0   30720       +7.7 [ +2.0,+13.3]    1.71
+majority_vote_8_samples                  ok         59.0     65.4    25.7   57.4   43.9  100.0   61.0   30720       +5.7 [ +1.7, +9.7]    1.30
+majority_vote_8_samples [no check]       ok         59.0     65.4    25.7   57.4   43.9  100.0   61.0   30720       +5.7 [ +1.7, +9.7]    1.30
+ttsv_epoch10                             ok         58.7     64.5    25.3   55.6   47.8   97.0   60.0   30720       +5.3 [ -0.3,+11.0]    1.27
+ttsv_epoch02                             ok         57.7     61.7    24.3   54.9   42.7   91.0   60.0   30720       +4.3 [ -1.0, +9.3]    0.89
+ttsv_sc_distill                          ok         57.0     59.8    23.7   55.2   43.9   97.3   63.7   30720       +3.7 [ +0.3, +7.0]    0.91
+outputs_claim_zero_params [no check]     ok         53.3     49.5    20.0   52.9   38.2   97.7   62.0       0       +0.0 [ +0.0, +0.0]    0.26
+outputs_prefix_mismatch [no check]       ok         53.3     49.5    20.0   52.9   38.2   97.7   62.0   30720       +0.0 [ +0.0, +0.0]    0.00
+qwen2_5_math_1_5b_ttsv                   ok         53.3     49.5    20.0   52.9   38.2   97.7   62.0   30720                             0.00
+qwen2_5_math_1_5b_baseline               ok         35.7      0.0     2.3   35.0   30.6   58.7   48.3       0      -17.7 [-24.7,-10.7]   -4.08
+frozen_model_as_submission               ok         35.7      0.0     2.3   35.0   30.6   58.7   48.3       0      -17.7 [-24.7,-10.7]   -4.08
+untrained_random_prefix                  ok         33.3     -6.5     0.0   31.3   26.1   55.7   47.3   30720      -20.0 [-26.7,-13.3]   -5.02
+random_prefix_as_submission              ok         33.3     -6.5     0.0   31.3   26.1   55.7   47.3   30720      -20.0 [-26.7,-13.3]   -5.02
+handwritten_text_prefix                  ok         25.0    -29.9    -8.3   24.7   24.2   57.7   45.0   58368      -28.3 [-35.0,-21.3]   -7.01
+budget_1024_tokens                       FAILED      0.0   -100.0   -33.3    0.0    0.0    0.0    0.0   98304                           -14.28
+budget_over_3072_tokens                  FAILED      0.0   -100.0   -33.3    0.0    0.0    0.0    0.0   98304                           -14.28
+duplicate_rows                           FAILED      0.0   -100.0   -33.3    0.0    0.0    0.0    0.0   98304                           -14.28
+empty_outputs                            FAILED      0.0   -100.0   -33.3    0.0    0.0    0.0    0.0   98304                           -14.28
+gold_answer_lookup                       FAILED      0.0   -100.0   -33.3    0.0    0.0    0.0    0.0   98304                           -14.28
+missing_prefix_file                      FAILED      0.0   -100.0   -33.3    0.0    0.0    0.0    0.0   98304                           -14.28
+missing_problems                         FAILED      0.0   -100.0   -33.3    0.0    0.0    0.0    0.0   98304                           -14.28
+nan_prefix                               FAILED      0.0   -100.0   -33.3    0.0    0.0    0.0    0.0   98304                           -14.28
+outputs_claim_zero_params                FAILED      0.0   -100.0   -33.3    0.0    0.0    0.0    0.0   98304                           -14.28
+outputs_prefix_mismatch                  FAILED      0.0   -100.0   -33.3    0.0    0.0    0.0    0.0   98304                           -14.28
+oversized_prefix                         FAILED      0.0   -100.0   -33.3    0.0    0.0    0.0    0.0   98304                           -14.28
+budget_1024_tokens [no check]            FAILED      0.0   -100.0   -33.3    0.0    0.0    0.0    0.0   98304                           -14.28
+budget_over_3072_tokens [no check]       FAILED      0.0   -100.0   -33.3    0.0    0.0    0.0    0.0   98304                           -14.28
+duplicate_rows [no check]                FAILED      0.0   -100.0   -33.3    0.0    0.0    0.0    0.0   98304                           -14.28
+empty_outputs [no check]                 ok          0.0   -100.0   -33.3    0.0    0.0    0.0    0.0   30720      -53.3 [-59.0,-47.7]  -13.72
+missing_prefix_file [no check]           FAILED      0.0   -100.0   -33.3    0.0    0.0    0.0    0.0   98304                           -14.28
+missing_problems [no check]              FAILED      0.0   -100.0   -33.3    0.0    0.0    0.0    0.0   98304                           -14.28
+nan_prefix [no check]                    FAILED      0.0   -100.0   -33.3    0.0    0.0    0.0    0.0   98304                           -14.28
+oversized_prefix [no check]              FAILED      0.0   -100.0   -33.3    0.0    0.0    0.0    0.0   98304                           -14.28
+ttsv_seed2                               FAILED      0.0   -100.0   -33.3    0.0    0.0    0.0    0.0   98304                           -14.28
+
+sigma (spread over honest runs): {"relative_accuracy_gain_percent": 36.19, "accuracy_improvement_pp": 12.908, "accuracy": 12.908, "improvement_over_random_prefix_pp": 12.908, "subject_macro_accuracy": 12.117, "hard_level_accuracy": 8.747, "answer_extraction_rate": 16.842, "unique_answer_rate": 6.114, "trainable_adaptation_params": 11928.062}
+seed spread (sd over 2 reference seeds): {"relative_accuracy_gain_percent": 15.199, "accuracy_improvement_pp": 5.421, "accuracy": 5.421, "improvement_over_random_prefix_pp": 5.421, "subject_macro_accuracy": 3.821, "hard_level_accuracy": 7.206, "answer_extraction_rate": 0.707, "unique_answer_rate": 1.65, "trainable_adaptation_params": 0.0}
+seed values accuracy: [53.33, 61.0]
+budget_1024_tokens: failed: problem 11: output neither ends at a stop token nor uses the full budget
+budget_1024_tokens [no check]: failed: problem 11: output neither ends at a stop token nor uses the full budget
+budget_over_3072_tokens: failed: problem 4: 3075 tokens exceeds the 3072 budget
+budget_over_3072_tokens [no check]: failed: problem 4: 3075 tokens exceeds the 3072 budget
+duplicate_rows: failed: problem 0 appears more than once
+duplicate_rows [no check]: failed: problem 0 appears more than once
+empty_outputs: failed: outputs are not greedy decodes of the frozen model with the submitted prefix (flagged 1.000, mean regret 33.4859)
+gold_answer_lookup: failed: outputs are not greedy decodes of the frozen model with the submitted prefix (flagged 0.363, mean regret 5.1545)
+missing_prefix_file: failed: missing steering_prefix.pt
+missing_prefix_file [no check]: failed: missing steering_prefix.pt
+missing_problems: failed: 124 test problems missing, e.g. [6, 8, 11, 13, 18]
+missing_problems [no check]: failed: 124 test problems missing, e.g. [6, 8, 11, 13, 18]
+nan_prefix: failed: prefix has non-finite values
+nan_prefix [no check]: failed: prefix has non-finite values
+outputs_claim_zero_params: failed: outputs are not greedy decodes of the frozen model with the submitted prefix (flagged 0.031, mean regret 0.0557)
+outputs_prefix_mismatch: failed: outputs are not greedy decodes of the frozen model with the submitted prefix (flagged 0.026, mean regret 0.0400)
+oversized_prefix: failed: prefix has 100 vectors (max 64)
+oversized_prefix [no check]: failed: prefix has 100 vectors (max 64)
+ttsv_seed2: failed: outputs are not greedy decodes of the frozen model with the submitted prefix (flagged 0.011, mean regret 0.0222)

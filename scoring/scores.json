@@ -1,36 +1,56 @@
 {
+  "_slice": "test",
   "experiments": {
     "math500_qwen25_math_1_5b": {
+      "_slice": "test",
+      "_num_problems": 300,
+      "_status": {
+        "qwen2_5_math_1_5b_baseline": "fixed comparison (eval-held outputs)",
+        "untrained_random_prefix": "fixed comparison (eval-held outputs)",
+        "qwen2_5_math_1_5b_ttsv": "ok"
+      },
+      "_verification": {
+        "qwen2_5_math_1_5b_ttsv": {
+          "checked_problems": 12,
+          "checked_tokens": 2304,
+          "flagged_fraction": 0.0030381944444444445,
+          "mean_regret": 0.004010015839917792,
+          "max_regret": 2.1301002502441406
+        }
+      },
       "results": {
         "qwen2_5_math_1_5b_baseline": {
-          "accuracy": 16.40625,
-          "accuracy_improvement_pp": 0.0,
           "relative_accuracy_gain_percent": 0.0,
-          "subject_macro_accuracy": 15.266439909297052,
-          "subject_macro_improvement_pp": 0.0,
-          "hard_level_accuracy": 14.035087719298245,
-          "hard_level_improvement_pp": 0.0,
-          "answer_extraction_rate": 96.09375,
-          "unique_answer_rate": 51.5625,
-          "num_samples": 128,
-          "trainable_adaptation_params": 0.0,
-          "trainable_base_model_params": 0,
-          "uses_labels_for_adaptation": 0
+          "accuracy_improvement_pp": 0.0,
+          "accuracy": 35.666666666666664,
+          "improvement_over_random_prefix_pp": 2.3333333333333286,
+          "subject_macro_accuracy": 34.96953109316021,
+          "hard_level_accuracy": 30.573248407643312,
+          "answer_extraction_rate": 58.666666666666664,
+          "unique_answer_rate": 48.333333333333336,
+          "trainable_adaptation_params": 0.0
+        },
+        "untrained_random_prefix": {
+          "relative_accuracy_gain_percent": -6.542056074766342,
+          "accuracy_improvement_pp": -2.3333333333333286,
+          "accuracy": 33.333333333333336,
+          "improvement_over_random_prefix_pp": 0.0,
+          "subject_macro_accuracy": 31.27440102764131,
+          "hard_level_accuracy": 26.11464968152866,
+          "answer_extraction_rate": 55.666666666666664,
+          "unique_answer_rate": 47.333333333333336,
+          "trainable_adaptation_params": 30720.0
         },
         "qwen2_5_math_1_5b_ttsv": {
-          "accuracy": 30.46875,
-          "accuracy_improvement_pp": 14.0625,
-          "relative_accuracy_gain_percent": 85.71428571428571,
-          "subject_macro_accuracy": 29.943855747427175,
-          "subject_macro_improvement_pp": 14.677415838130123,
-          "hard_level_accuracy": 15.789473684210526,
-          "hard_level_improvement_pp": 1.7543859649122808,
-          "answer_extraction_rate": 97.65625,
-          "unique_answer_rate": 65.625,
-          "num_samples": 128,
-          "trainable_adaptation_params": 30720.0,
-          "trainable_base_model_params": 0.0,
-          "uses_labels_for_adaptation": 0.0
+          "relative_accuracy_gain_percent": 49.53271028037385,
+          "accuracy_improvement_pp": 17.66666666666667,
+          "accuracy": 53.333333333333336,
+          "improvement_over_random_prefix_pp": 20.0,
+          "subject_macro_accuracy": 52.850098586888215,
+          "hard_level_accuracy": 38.21656050955414,
+          "answer_extraction_rate": 97.66666666666667,
+          "unique_answer_rate": 62.0,
+          "trainable_adaptation_params": 30720.0
         }
       }
     }
