@@ -602,7 +602,7 @@ def discover_methods(outputs_dir: Path) -> list[tuple[str, Path]]:
     return found
 
 
-def write_fixed(device: str | None) -> None:
+def write_fixed(device: str | None, which: str = "all") -> None:
     """Regenerate the eval-held comparison outputs for this split with the evaluator's decoder."""
     err = verify_model_files()
     if err:
@@ -611,7 +611,10 @@ def write_fixed(device: str | None) -> None:
     decoder = Decoder(device)
     import torch
 
-    for path, prefix in ((BASELINE_OUTPUTS, torch.zeros(0, HIDDEN_SIZE)), (CONTROL_OUTPUTS, load_prefix(CONTROL_PREFIX_PATH))):
+    for kind, path, prefix in (("baseline", BASELINE_OUTPUTS, torch.zeros(0, HIDDEN_SIZE)),
+                               ("control", CONTROL_OUTPUTS, load_prefix(CONTROL_PREFIX_PATH))):
+        if which not in ("all", kind):
+            continue
         rows = decoder.decode(prefix, problems)
         with path.open("w", encoding="utf-8") as fh:
             for k in sorted(rows):
@@ -626,11 +629,11 @@ def main() -> None:
     parser.add_argument("--device", default=None, help="torch device for decoding (default: cuda if available)")
     parser.add_argument("--save-generations", default=None,
                         help="optional directory for the evaluator's decoded texts, one <method>.jsonl each")
-    parser.add_argument("--write-fixed", action="store_true",
-                        help="regenerate the eval-held frozen-baseline / random-prefix outputs and exit")
+    parser.add_argument("--write-fixed", nargs="?", const="all", choices=["all", "baseline", "control"],
+                        help="regenerate the eval-held frozen-baseline and/or random-prefix outputs and exit")
     args = parser.parse_args()
     if args.write_fixed:
-        write_fixed(args.device)
+        write_fixed(args.device, args.write_fixed)
         return
 
     out_path = Path(args.output)
