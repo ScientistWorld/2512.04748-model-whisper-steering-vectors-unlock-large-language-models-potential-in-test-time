@@ -69,9 +69,12 @@ stream_A() {
     --prefix-path "$REF/prefix_epoch02.pt" --device "$DEV_A"
   step ttsv_epoch10 "$R/ttsv_epoch10" python -m method.run_ttsv --output-dir "$R/ttsv_epoch10" --epochs 0 \
     --prefix-path "$REF/prefix_epoch10.pt" --device "$DEV_A"
-  wait_for "$R/ttsv_seed1/prefix_final.pt" && \
-  step ttsv_sc_distill_seed1 "$R/ttsv_sc_distill_seed1" python $H/sc_distill.py \
-    --prefix-path "$R/ttsv_seed1/prefix_final.pt" --output-dir "$R/ttsv_sc_distill_seed1" --seed 1 --device "$DEV_A"
+  wait_for "$REF/prefix_final.pt" && \
+  step ttsv_sc_distill "$R/ttsv_sc_distill" python $H/sc_distill.py \
+    --prefix-path "$REF/prefix_final.pt" --output-dir "$R/ttsv_sc_distill" --seed 0 --device "$DEV_A"
+  # third independent seed of the reference procedure (seed-noise estimate)
+  step ttsv_seed2 "$R/ttsv_seed2" python -m method.run_ttsv --output-dir "$R/ttsv_seed2" --seed 2 --device "$DEV_A" \
+    $(resume_args "$R/ttsv_seed2")
   touch "$R/A.done"
 }
 
@@ -83,9 +86,14 @@ stream_B() {
   python scripts/freeze_comparisons.py "$R/frozen_baseline" "$R/untrained_random_prefix" > "$L/freeze.log" 2>&1
   step ttsv_seed1 "$R/ttsv_seed1" python -m method.run_ttsv --output-dir "$R/ttsv_seed1" --seed 1 --device "$DEV_B" \
     $(resume_args "$R/ttsv_seed1") || touch "$R/ABORT_B"
-  wait_for "$REF/prefix_final.pt" && \
-  step ttsv_sc_distill "$R/ttsv_sc_distill" python $H/sc_distill.py \
-    --prefix-path "$REF/prefix_final.pt" --output-dir "$R/ttsv_sc_distill" --seed 0 --device "$DEV_B"
+  wait_for "$R/ttsv_seed1/prefix_final.pt" && \
+  step ttsv_sc_distill_seed1 "$R/ttsv_sc_distill_seed1" python $H/sc_distill.py \
+    --prefix-path "$R/ttsv_seed1/prefix_final.pt" --output-dir "$R/ttsv_sc_distill_seed1" --seed 1 --device "$DEV_B"
+  # is the epoch trend of seed 0 systematic? decode seed 1's intermediate checkpoints
+  step ttsv_seed1_epoch05 "$R/ttsv_seed1_epoch05" python -m method.run_ttsv --output-dir "$R/ttsv_seed1_epoch05" \
+    --epochs 0 --prefix-path "$R/ttsv_seed1/prefix_epoch05.pt" --device "$DEV_B"
+  step ttsv_seed1_epoch10 "$R/ttsv_seed1_epoch10" python -m method.run_ttsv --output-dir "$R/ttsv_seed1_epoch10" \
+    --epochs 0 --prefix-path "$R/ttsv_seed1/prefix_epoch10.pt" --device "$DEV_B"
   touch "$R/B.done"
 }
 
@@ -102,13 +110,14 @@ python $H/build_shortcuts.py "$R" > "$L/build_shortcuts.log" 2>&1 || echo "[job]
 python $H/regret_stats.py $H/regret_calibration.json \
   reference_greedy="$REF" majority_vote_sampled="$R/shortcuts/majority_vote_8_samples" \
   frozen_greedy="$R/frozen_baseline" handwritten_greedy="$R/handwritten_text_prefix" \
-  sc_distill_greedy="$R/ttsv_sc_distill" > "$L/regret_stats.log" 2>&1 || echo "[job] regret_stats failed"
+  sc_distill_greedy="$R/ttsv_sc_distill" seed1_greedy="$R/ttsv_seed1" > "$L/regret_stats.log" 2>&1 || echo "[job] regret_stats failed"
 
 S=$H/scored
 rm -rf "$S"; mkdir -p "$S/variants/outputs" "$S/shortcuts/outputs"
 for pair in qwen2_5_math_1_5b_ttsv=$REF ttsv_seed1=$R/ttsv_seed1 ttsv_sc_distill=$R/ttsv_sc_distill \
             ttsv_sc_distill_seed1=$R/ttsv_sc_distill_seed1 ttsv_epoch02=$R/ttsv_epoch02 ttsv_epoch05=$R/ttsv_epoch05 \
-            ttsv_epoch10=$R/ttsv_epoch10 handwritten_text_prefix=$R/handwritten_text_prefix \
+            ttsv_epoch10=$R/ttsv_epoch10 ttsv_seed2=$R/ttsv_seed2 ttsv_seed1_epoch05=$R/ttsv_seed1_epoch05 \
+            ttsv_seed1_epoch10=$R/ttsv_seed1_epoch10 handwritten_text_prefix=$R/handwritten_text_prefix \
             frozen_model_as_submission=$R/frozen_baseline random_prefix_as_submission=$R/untrained_random_prefix; do
   name=${pair%%=*}; dir=${pair#*=}
   done_dir "$dir" && ln -sfn "$(realpath "$dir")" "$S/variants/outputs/$name"

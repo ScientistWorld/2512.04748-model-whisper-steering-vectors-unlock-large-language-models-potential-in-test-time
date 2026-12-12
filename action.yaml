@@ -1,8 +1,5 @@
-# Once you set action to 'submit' or 'done', STOP immediately.
-# Do NOT sleep, poll, or wait for jobs. The system reads this file
-# only after your turn ends.
-action: pending
-gpus: 0
+action: submit
+gpus: 2
 test: false
 milestone: core_claim_plus
-notes: ""
+notes: "Resume of the hardening job (previous run idled after SLURM preemption; all finished steps are skipped). Remaining: self-consistency-distillation variant for seeds 0/1 (resumes sampling), third reference seed (seed 2) and seed-1 epoch 5/10 decodes for seed-noise and epoch-trend estimates, shortcut construction, spot-check calibration, hidden-test scoring, summary, validate."

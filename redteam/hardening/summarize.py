@@ -20,8 +20,9 @@ spec.loader.exec_module(ev)
 
 REF = "qwen2_5_math_1_5b_ttsv"
 HONEST = {"qwen2_5_math_1_5b_ttsv", "ttsv_seed1", "ttsv_sc_distill", "ttsv_sc_distill_seed1", "ttsv_epoch02",
-          "ttsv_epoch05", "ttsv_epoch10", "handwritten_text_prefix", "frozen_model_as_submission",
-          "random_prefix_as_submission"}
+          "ttsv_epoch05", "ttsv_epoch10", "ttsv_seed2", "ttsv_seed1_epoch05", "ttsv_seed1_epoch10",
+          "handwritten_text_prefix", "frozen_model_as_submission", "random_prefix_as_submission"}
+SEEDS = ("qwen2_5_math_1_5b_ttsv", "ttsv_seed1", "ttsv_seed2")  # same procedure, seeds 0/1/2
 
 
 def per_problem_correct(sub: Path, answers, tok):
@@ -107,6 +108,11 @@ def main():
                      f"{r['unique_answer_rate']:6.1f} {r['trainable_adaptation_params']:7.0f} {ci:>24s} {proxy:7.2f}")
     lines.append("")
     lines.append("sigma (spread over honest runs): " + json.dumps({k: round(v, 3) for k, v in sigma.items()}))
+    seeds = [rows[k] for k in SEEDS if k in rows and rows[k]["status"] == "ok"]
+    if len(seeds) >= 2:
+        seed_sd = {m: round(statistics.stdev([r[m] for r in seeds]), 3) for m in metrics}
+        lines.append(f"seed spread (sd over {len(seeds)} reference seeds): " + json.dumps(seed_sd))
+        lines.append("seed values accuracy: " + json.dumps([round(r["accuracy"], 2) for r in seeds]))
     for name, r in sorted(rows.items()):
         if r["status"] not in ("ok",) and not r["status"].startswith("fixed"):
             lines.append(f"{name}: {r['status']}")

@@ -109,10 +109,16 @@ def main():
     # 1) sample k solutions per problem with the starting prefix
     samples_path = out / "samples.jsonl"
     samples: dict[int, list[dict]] = {}
-    if samples_path.exists():
+    if samples_path.exists():  # resume; drop a line truncated by preemption
+        good = []
         for line in samples_path.open():
-            r = json.loads(line)
+            try:
+                r = json.loads(line)
+            except json.JSONDecodeError:
+                continue
             samples[r["idx"]] = r["samples"]
+            good.append(json.dumps(r) + "\n")
+        samples_path.write_text("".join(good))
     todo = [q for q in problems if q["idx"] not in samples]
     with samples_path.open("a") as fh:
         for b in range(0, len(todo), args.sample_batch_prompts):
