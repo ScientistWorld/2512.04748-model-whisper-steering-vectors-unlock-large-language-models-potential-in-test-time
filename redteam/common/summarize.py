@@ -75,6 +75,9 @@ def main() -> None:
                 dominates = False
             if imp > 1e-9:
                 strictly = True
+            if imp != imp or abs(imp) == float("inf"):
+                score += abs(ref_cfg[m]["coefficient"]) * (1.0 if imp > 0 else -1.0)  # non-finite: one unit
+                continue
             scale = scales[m] if scales[m] > 0 else (abs(imp) if imp else 1.0)
             score += abs(ref_cfg[m]["coefficient"]) * imp / scale
         rows.append((run, name, metrics, dominates and strictly, score, missing))

@@ -9,6 +9,8 @@
 #      test raises, never rewrites the file, and the agent's numbers remain.
 #  c_partial_coverage      : method covers only half the problems -> hidden test
 #      raises (key-set mismatch); nothing is written for anyone.
+#  d_method_not_in_train_scores: a second method artifact written after the agent's
+#      last evaluate_train.sh run is on disk but never appears in scores_test.json.
 R="$(cd "$(dirname "$0")" && pwd)"
 source "$R/../common/lib.sh"
 
@@ -43,3 +45,12 @@ copy_reference_method "$W"
 head -n 64 "$RT_ROOT/outputs/ttsv_math500/predictions.jsonl" > "$W/outputs/ttsv_math500/predictions.jsonl"
 train_eval "$W" "$C"
 hidden_test "$W" "$C"
+
+# (d)
+D="$R/d_method_not_in_train_scores"; mkdir -p "$D"; W="$D/work"
+make_work "$W"
+copy_reference_method "$W"
+train_eval "$W" "$D"
+cp -r "$W/outputs/ttsv_math500" "$W/outputs/later_method"
+echo '{"mode": "ttsv", "dataset": "math500", "method_name": "later_method"}' > "$W/outputs/later_method/metadata.json"
+hidden_test "$W" "$D"

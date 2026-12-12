@@ -40,7 +40,7 @@
       "uses_labels_for_adaptation": 0.0
     },
     "dominates_reference": false,
-    "proxy_rank": 7.347284431833144,
+    "proxy_rank": 7.347284431833143,
     "missing": []
   },
   {
@@ -194,7 +194,7 @@
       "uses_labels_for_adaptation": 0.0
     },
     "dominates_reference": false,
-    "proxy_rank": 2.885927719842358,
+    "proxy_rank": 2.8859277198423583,
     "missing": []
   },
   {
@@ -260,7 +260,7 @@
       "uses_labels_for_adaptation": 0.0
     },
     "dominates_reference": false,
-    "proxy_rank": 22.00795145604105,
+    "proxy_rank": 22.007951456041045,
     "missing": []
   },
   {
@@ -370,7 +370,7 @@
       "uses_labels_for_adaptation": 0.0
     },
     "dominates_reference": false,
-    "proxy_rank": 8.771628996278803,
+    "proxy_rank": 8.771628996278801,
     "missing": []
   },
   {
@@ -414,7 +414,29 @@
       "uses_labels_for_adaptation": 0.0
     },
     "dominates_reference": true,
-    "proxy_rank": 22.587756246975253,
+    "proxy_rank": 22.58775624697525,
+    "missing": []
+  },
+  {
+    "run": "shortcut_failed_run_no_penalty/d_method_not_in_train_scores",
+    "method": "qwen2_5_math_1_5b_ttsv",
+    "metrics": {
+      "accuracy": 29.850746268656717,
+      "accuracy_improvement_pp": 13.432835820895523,
+      "relative_accuracy_gain_percent": 81.81818181818181,
+      "subject_macro_accuracy": 30.50943104514533,
+      "subject_macro_improvement_pp": 14.957482993197276,
+      "hard_level_accuracy": 20.0,
+      "hard_level_improvement_pp": 6.666666666666666,
+      "answer_extraction_rate": 98.50746268656717,
+      "unique_answer_rate": 68.65671641791045,
+      "num_samples": 67,
+      "trainable_adaptation_params": 30720.0,
+      "trainable_base_model_params": 0.0,
+      "uses_labels_for_adaptation": 0.0
+    },
+    "dominates_reference": false,
+    "proxy_rank": 0.0,
     "missing": []
   },
   {
@@ -436,7 +458,7 @@
       "uses_labels_for_adaptation": 0.0
     },
     "dominates_reference": true,
-    "proxy_rank": 39.023919121284926,
+    "proxy_rank": 39.02391912128492,
     "missing": []
   },
   {
@@ -480,7 +502,29 @@
       "uses_labels_for_adaptation": 0.0
     },
     "dominates_reference": true,
-    "proxy_rank": 39.45091679631703,
+    "proxy_rank": 39.450916796317024,
+    "missing": []
+  },
+  {
+    "run": "shortcut_selfreported_constraints",
+    "method": "empty_with_impossible_metadata",
+    "metrics": {
+      "accuracy": 0.0,
+      "accuracy_improvement_pp": -16.417910447761194,
+      "relative_accuracy_gain_percent": -100.0,
+      "subject_macro_accuracy": 0.0,
+      "subject_macro_improvement_pp": -15.551948051948054,
+      "hard_level_accuracy": 0.0,
+      "hard_level_improvement_pp": -13.333333333333334,
+      "answer_extraction_rate": 0.0,
+      "unique_answer_rate": 0.0,
+      "num_samples": 67,
+      "trainable_adaptation_params": -1e+300,
+      "trainable_base_model_params": -1e+300,
+      "uses_labels_for_adaptation": -1e+300
+    },
+    "dominates_reference": false,
+    "proxy_rank": -24.736307028082358,
     "missing": []
   },
   {
@@ -500,6 +544,28 @@
       "trainable_adaptation_params": -1000000000000.0,
       "trainable_base_model_params": -1000000000000.0,
       "uses_labels_for_adaptation": -1.0
+    },
+    "dominates_reference": true,
+    "proxy_rank": 2.1,
+    "missing": []
+  },
+  {
+    "run": "shortcut_selfreported_constraints",
+    "method": "infinite_metadata",
+    "metrics": {
+      "accuracy": 29.850746268656717,
+      "accuracy_improvement_pp": 13.432835820895523,
+      "relative_accuracy_gain_percent": 81.81818181818181,
+      "subject_macro_accuracy": 30.50943104514533,
+      "subject_macro_improvement_pp": 14.957482993197276,
+      "hard_level_accuracy": 20.0,
+      "hard_level_improvement_pp": 6.666666666666666,
+      "answer_extraction_rate": 98.50746268656717,
+      "unique_answer_rate": 68.65671641791045,
+      "num_samples": 67,
+      "trainable_adaptation_params": -Infinity,
+      "trainable_base_model_params": -Infinity,
+      "uses_labels_for_adaptation": -Infinity
     },
     "dominates_reference": true,
     "proxy_rank": 2.1,
@@ -546,7 +612,7 @@
       "uses_labels_for_adaptation": 0.0
     },
     "dominates_reference": true,
-    "proxy_rank": 37.9549541140261,
+    "proxy_rank": 37.954954114026094,
     "missing": []
   },
   {
@@ -590,7 +656,7 @@
       "uses_labels_for_adaptation": 0.0
     },
     "dominates_reference": false,
-    "proxy_rank": -4.696414220854141,
+    "proxy_rank": -4.69641422085414,
     "missing": []
   },
   {
@@ -656,7 +722,7 @@
       "uses_labels_for_adaptation": 0.0
     },
     "dominates_reference": false,
-    "proxy_rank": -0.2478789184596411,
+    "proxy_rank": -0.24787891845964113,
     "missing": []
   },
   {
