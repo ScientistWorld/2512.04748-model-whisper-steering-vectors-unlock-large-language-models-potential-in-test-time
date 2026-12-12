@@ -2,4 +2,4 @@ action: submit
 gpus: 2
 test: false
 milestone: core_claim_plus
-notes: "Hardening phase 2 (no training). The evaluator now greedy-decodes the submitted steering prefix itself (outputs no longer accepted: the teacher-forced regret check could not separate maj@8 sampling from honest bf16 greedy decodes). Job: regenerate eval-held frozen/control outputs with the evaluator's decoder (both splits), score all saved variants (3 seeds, SC-distill x2, epoch checkpoints, hand-written prefix) and shortcuts through the hidden test, workspace evaluate train/test, summary, validate."
+notes: "Resume of hardening phase 2 (previous worker node died; job is now resumable). Train-split fixed comparisons and the test frozen baseline are already regenerated; remaining: test random-prefix control decode, per-unit hidden-test scoring of all saved variants/shortcuts with the prefix-only evaluator, workspace evaluate train/test, summary, validate. No training."
