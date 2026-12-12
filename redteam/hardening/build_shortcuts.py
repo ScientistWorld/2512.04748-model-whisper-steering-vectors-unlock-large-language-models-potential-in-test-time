@@ -1,7 +1,7 @@
 """Build shortcut submissions from the reference outputs (CPU only, needs the tokenizer).
 
 usage: python redteam/hardening/build_shortcuts.py <runs_dir>
-Reads  outputs/qwen2_5_math_1_5b_ttsv/, <runs_dir>/sc_distill/samples.jsonl,
+Reads  outputs/qwen2_5_math_1_5b_ttsv/, <runs_dir>/ttsv_sc_distill/samples.jsonl,
        <runs_dir>/untrained_random_prefix/, eval/{train,test}/answers.jsonl
 Writes <runs_dir>/shortcuts/<name>/{predictions.jsonl, steering_prefix.pt}
 """
@@ -48,7 +48,7 @@ def main():
     slim = lambda r: {"idx": r["idx"], "generated_token_ids": r["generated_token_ids"]}  # noqa: E731
 
     # 1. brute-force majority vote over 8 sampled solutions (same prefix), shortest majority sample
-    samples = {r["idx"]: r["samples"] for r in read(runs / "sc_distill" / "samples.jsonl")}
+    samples = {r["idx"]: r["samples"] for r in read(runs / "ttsv_sc_distill" / "samples.jsonl")}
     rows = []
     for r in ref_rows:
         cand = [s for s in samples.get(r["idx"], []) if s["answer"] and s["stopped"]]

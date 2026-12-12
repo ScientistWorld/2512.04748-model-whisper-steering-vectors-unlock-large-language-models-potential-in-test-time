@@ -10,6 +10,9 @@ R=tmp/hardening/runs
 L=$H/logs
 REF=outputs/qwen2_5_math_1_5b_ttsv
 mkdir -p "$R" "$L"
+# a broken job stdout must not kill the script (SIGPIPE on echo); keep a copy of the job log on disk
+trap '' PIPE
+exec > >(tee -a --output-error=warn "$L/job.log") 2>&1
 NGPU=$(python -c "import torch;print(torch.cuda.device_count())")
 echo "[job] $(date) gpus=$NGPU"; nvidia-smi --query-gpu=name,memory.total --format=csv || true
 DEV_A=cuda:0; DEV_B=cuda:1
