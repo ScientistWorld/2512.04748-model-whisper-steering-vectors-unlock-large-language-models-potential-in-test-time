@@ -234,3 +234,7 @@ tmp/
 protocol.md
 *.egg-info
 core.[0-9]*
+
+# eval-held control prefix (124 KB, part of the fixed comparisons) -- committed
+!eval/train/random_prefix_control.pt
+!eval/test/random_prefix_control.pt

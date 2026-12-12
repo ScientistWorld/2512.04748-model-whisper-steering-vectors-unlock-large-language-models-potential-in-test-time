@@ -196,10 +196,9 @@ def main() -> None:
         else:  # resumed from a saved prefix of this run: keep its training log
             logs = json.loads(log_path.read_text(encoding="utf-8"))
     model.save_prefix(out_dir / "prefix_final.pt")
-    if args.skip_eval:
-        return
-
-    rows = greedy_decode(model, tok, problems, args.device, args.eval_batch_size, args.eval_max_new_tokens)
+    rows = None
+    if not args.skip_eval:  # the method's own greedy decode (the evaluator re-decodes from the prefix)
+        rows = greedy_decode(model, tok, problems, args.device, args.eval_batch_size, args.eval_max_new_tokens)
     metadata = {k: v for k, v in vars(args).items() if k not in {"device"}}
     metadata.update({
         "prefix_vectors": model.prefix_length,
@@ -209,8 +208,7 @@ def main() -> None:
                                      / max(1, sum(1 for l in logs if l["epoch"] == args.epochs))) if logs else None,
     })
     write_submission(out_dir, rows, model.prefix.detach(), metadata)
-    log({"wrote": str(out_dir), "rows": len(rows),
-         "stopped": sum(r["stopped"] for r in rows)})
+    log({"wrote": str(out_dir), "rows": len(rows or []), "stopped": sum(r["stopped"] for r in rows or [])})
 
 
 if __name__ == "__main__":

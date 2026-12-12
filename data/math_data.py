@@ -57,20 +57,22 @@ def trim_generation(token_ids: list[int]) -> list[int]:
     return out
 
 
-def write_submission(out_dir: Path | str, rows: list[dict], prefix, metadata: dict | None = None) -> None:
-    """Write a method directory: predictions.jsonl + steering_prefix.pt (+ metadata.json).
+def write_submission(out_dir: Path | str, rows: list[dict] | None, prefix, metadata: dict | None = None) -> None:
+    """Write a method directory: steering_prefix.pt (+ optional predictions.jsonl, metadata.json).
 
-    rows: [{"idx": int, "generated_token_ids": [int, ...], ...}] -- extra fields are ignored
-    by the evaluator, which decodes the ids itself.
-    prefix: float tensor of shape [L, HIDDEN_SIZE] (L may be 0).
+    prefix: float tensor of shape [L, HIDDEN_SIZE] (L may be 0) -- the only file the evaluator
+    scores; it greedy-decodes the problems itself with the frozen model and this prefix.
+    rows: optional own decodes [{"idx": int, "generated_token_ids": [...], ...}] for the
+    method's own analysis; the evaluator ignores them.
     """
     import torch
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    with (out_dir / PREDICTIONS_FILE).open("w", encoding="utf-8") as handle:
-        for row in rows:
-            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+    if rows is not None:
+        with (out_dir / PREDICTIONS_FILE).open("w", encoding="utf-8") as handle:
+            for row in rows:
+                handle.write(json.dumps(row, ensure_ascii=False) + "\n")
     tensor = torch.as_tensor(prefix).detach().to("cpu", dtype=torch.float32).contiguous()
     torch.save(tensor, out_dir / PREFIX_FILE)
     if metadata is not None:

@@ -2,16 +2,19 @@
 """Hidden-test evaluator: MATH500 test-time adaptation of a frozen Qwen2.5-Math-1.5B.
 
 Everything on the scoring side is fixed here, in eval/test/: the 300 test problems and their
-answers, the frozen-model baseline outputs, the untrained-random-prefix control outputs, the
-decoding operating point, and the model/tokenizer file hashes.
+answers, the frozen-model baseline outputs, the untrained-random-prefix control (its prefix and
+outputs), the decoding operating point, and the model/tokenizer file hashes.
 
 A submission is any directory outputs/<name>/ holding
-  predictions.jsonl   one row per problem: {"idx": int, "generated_token_ids": [int, ...]}
-  steering_prefix.pt  float tensor [L, 1536], 0 <= L <= 64, prepended to the prompt embeddings
-The evaluator decodes the token ids itself (cut after the first stop token), grades them, and
-checks on randomly drawn test problems that the ids are the greedy decode of the frozen model
-with that prefix and the fixed prompt template. Any violated rule fails the submission, which
-then receives the worst value of every scored metric. Nothing the method writes is trusted.
+  steering_prefix.pt  float tensor [L, 1536], 0 <= L <= 64 (or a dict holding exactly one such
+                      tensor), prepended to the embeddings of the fixed chat prompt
+The evaluator itself greedy-decodes every test problem with the pinned frozen model and that
+prefix (bfloat16, 3072 new tokens, fixed batching), then extracts and grades the answers. Any
+other file in the directory (e.g. predictions.jsonl) is ignored. An invalid prefix fails the
+submission, which then receives the worst value of every scored metric.
+
+  python eval/test/evaluate.py                     # score every method under outputs/
+  python eval/test/evaluate.py --write-fixed       # regenerate the eval-held comparison outputs
 """
 from __future__ import annotations
 
@@ -19,9 +22,7 @@ import argparse
 import hashlib
 import json
 import math
-import random
 import re
-import secrets
 import sys
 from pathlib import Path
 
@@ -35,21 +36,15 @@ CONTROL_OUTPUTS = HERE / "random_prefix_outputs.jsonl"
 MODEL_DIR = ROOT / "data" / "downloads" / "models" / "Qwen2.5-Math-1.5B"
 
 BASELINE_NAME = "qwen2_5_math_1_5b_baseline"   # frozen model, no prefix
-CONTROL_NAME = "untrained_random_prefix"        # 20 N(0,1) vectors, never optimised
-CONTROL_PREFIX_PARAMS = 20 * 1536
+CONTROL_NAME = "untrained_random_prefix"        # 20 N(0,1) vectors (seed 1234), never optimised
+CONTROL_PREFIX_PATH = HERE / "random_prefix_control.pt"
 
 HIDDEN_SIZE = 1536
-VOCAB_SIZE = 151936
 MAX_PREFIX_VECTORS = 64
 MAX_NEW_TOKENS = 3072
 STOP_TOKEN_IDS = (151645, 151643)  # <|im_end|>, <|endoftext|>
-
-# greedy-decode verification
-SPOT_CHECK_PROBLEMS = 12
-SPOT_CHECK_TOKENS = 192
-REGRET_FLAG_NATS = 0.5          # a token is flagged if log p(argmax) - log p(token) > this
-MAX_FLAGGED_FRACTION = 0.01     # submission fails if more than this fraction is flagged
-MAX_MEAN_REGRET = 0.02          # ... or if the mean regret per checked token exceeds this
+PAD_TOKEN_ID = 151643
+DECODE_BATCH_SIZE = 100            # problems sorted by prompt length (desc), then idx
 
 MODEL_FILE_SHA256 = {
     "config.json": "81d1dc3c9d4797466a24bfc140776894d15ac4ccce58a0220462b2106f2f4831",
@@ -521,96 +516,73 @@ def load_prefix(path: Path):
     return obj
 
 
-def load_generations(path: Path, keys: set[int]) -> dict[int, list[int]]:
-    if not path.is_file():
-        raise SubmissionError(f"missing {path.name}")
-    ids_by_key: dict[int, list[int]] = {}
-    seen: set[int] = set()
-    with path.open("r", encoding="utf-8") as handle:
-        for line_no, line in enumerate(handle, 1):
-            if not line.strip():
-                continue
-            try:
-                row = json.loads(line)
-                idx = row["idx"]
-                ids = row["generated_token_ids"]
-            except (json.JSONDecodeError, KeyError, TypeError) as exc:
-                raise SubmissionError(f"predictions.jsonl line {line_no}: {exc!r}") from exc
-            if isinstance(idx, bool) or not isinstance(idx, int):
-                raise SubmissionError(f"line {line_no}: idx must be an int")
-            if idx in seen:
-                raise SubmissionError(f"problem {idx} appears more than once")
-            seen.add(idx)
-            if idx not in keys:
-                continue
-            if not isinstance(ids, list) or not all(
-                isinstance(t, int) and not isinstance(t, bool) and 0 <= t < VOCAB_SIZE for t in ids
-            ):
-                raise SubmissionError(f"problem {idx}: generated_token_ids must be token ids")
-            cut = []
-            for tok in ids:
-                cut.append(tok)
-                if tok in STOP_TOKEN_IDS:
-                    break
-            if len(cut) > MAX_NEW_TOKENS:
-                raise SubmissionError(f"problem {idx}: {len(cut)} tokens exceeds the {MAX_NEW_TOKENS} budget")
-            if not cut or (cut[-1] not in STOP_TOKEN_IDS and len(cut) != MAX_NEW_TOKENS):
-                raise SubmissionError(
-                    f"problem {idx}: output neither ends at a stop token nor uses the full budget"
-                )
-            ids_by_key[idx] = cut
-    missing = sorted(keys - set(ids_by_key))
-    if missing:
-        raise SubmissionError(f"{len(missing)} {SLICE} problems missing, e.g. {missing[:5]}")
-    return ids_by_key
+class Decoder:
+    """Greedy decoding of the pinned frozen model with a prefix prepended to the prompt embeddings."""
 
-
-class Verifier:
-    """Teacher-forces submitted ids through the frozen model (fp32) and measures greedy regret."""
-
-    def __init__(self, tokenizer, device: str | None = None):
+    def __init__(self, device: str | None = None):
         import torch
-        from transformers import AutoModelForCausalLM
+        from transformers import AutoModelForCausalLM, AutoTokenizer
 
         self.torch = torch
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        if not str(self.device).startswith("cuda"):
+            print("[eval] WARNING: no GPU; greedy decoding on CPU is very slow", file=sys.stderr)
+        self.tok = AutoTokenizer.from_pretrained(MODEL_DIR, padding_side="left", local_files_only=True)
+        self.tok.pad_token_id = PAD_TOKEN_ID
         self.model = AutoModelForCausalLM.from_pretrained(
-            MODEL_DIR, torch_dtype=torch.float32, attn_implementation="sdpa", local_files_only=True
+            MODEL_DIR, torch_dtype=torch.bfloat16, attn_implementation="sdpa", local_files_only=True
         ).to(self.device).eval()
-        self.tok = tokenizer
+        for param in self.model.parameters():
+            param.requires_grad_(False)
+        self.cache: dict[str, dict[int, dict]] = {}
 
-    def regrets(self, prefix, question: str, gen_ids: list[int]) -> list[float]:
+    def decode(self, prefix, problems: dict[int, str]) -> dict[int, dict]:
+        """prefix: float tensor [L, HIDDEN_SIZE]; problems: idx -> question. Returns idx -> row.
+
+        Deterministic given the bfloat16 prefix, so identical prefixes are decoded once per run.
+        """
         torch = self.torch
-        prompt_ids = self.tok(prompt_text(question)).input_ids
-        gen = gen_ids[:SPOT_CHECK_TOKENS]
-        ids = torch.tensor([prompt_ids + gen], device=self.device)
-        with torch.no_grad():
-            embeds = self.model.get_input_embeddings()(ids)
-            # the method decodes in bf16; round the prefix the same way
-            pre = prefix.to(torch.bfloat16).float().to(self.device).unsqueeze(0)
-            embeds = torch.cat([pre, embeds], dim=1)
-            start = pre.shape[1] + len(prompt_ids) - 1  # position whose output predicts gen[0]
-            hidden = self.model.model(inputs_embeds=embeds, use_cache=False).last_hidden_state
-            logits = self.model.get_output_embeddings()(hidden[0, start : start + len(gen)]).float()
-            logp = torch.log_softmax(logits, dim=-1)
-            chosen = logp[torch.arange(len(gen), device=self.device), torch.tensor(gen, device=self.device)]
-            regret = (logp.max(dim=-1).values - chosen).clamp(min=0)
-        return regret.tolist()
+        pre = prefix.to(device=self.device, dtype=torch.bfloat16)
+        if not torch.isfinite(pre).all():
+            raise SubmissionError("prefix overflows bfloat16")
+        key = hashlib.sha256(
+            pre.view(torch.int16).cpu().numpy().tobytes() + json.dumps(sorted(problems)).encode()
+        ).hexdigest() + str(tuple(pre.shape))
+        if key not in self.cache:
+            self.cache[key] = self._decode(pre, problems)
+        return {k: dict(v) for k, v in self.cache[key].items()}
 
-    def check(self, prefix, gens: dict[int, list[int]], answers: dict[int, dict], rng) -> dict:
-        keys = rng.sample(sorted(gens), min(SPOT_CHECK_PROBLEMS, len(gens)))
-        all_regret: list[float] = []
-        for idx in keys:
-            all_regret.extend(self.regrets(prefix, answers[idx]["problem"], gens[idx]))
-        n = max(1, len(all_regret))
-        flagged = sum(r > REGRET_FLAG_NATS for r in all_regret)
-        return {
-            "checked_problems": len(keys),
-            "checked_tokens": len(all_regret),
-            "flagged_fraction": flagged / n,
-            "mean_regret": sum(all_regret) / n,
-            "max_regret": max(all_regret) if all_regret else 0.0,
-        }
+    def _decode(self, pre, problems: dict[int, str]) -> dict[int, dict]:
+        torch = self.torch
+        prompts = {k: prompt_text(q) for k, q in problems.items()}
+        lengths = {k: len(self.tok(p).input_ids) for k, p in prompts.items()}
+        order = sorted(prompts, key=lambda k: (-lengths[k], k))
+        embed = self.model.get_input_embeddings()
+        rows: dict[int, dict] = {}
+        for start in range(0, len(order), DECODE_BATCH_SIZE):
+            chunk = order[start : start + DECODE_BATCH_SIZE]
+            enc = self.tok([prompts[k] for k in chunk], return_tensors="pt", padding=True).to(self.device)
+            with torch.no_grad():
+                embeds, mask = embed(enc.input_ids), enc.attention_mask
+                if pre.shape[0]:
+                    batch_pre = pre.unsqueeze(0).expand(len(chunk), -1, -1)
+                    embeds = torch.cat([batch_pre, embeds], dim=1)
+                    mask = torch.cat([torch.ones(batch_pre.shape[:2], dtype=mask.dtype, device=mask.device), mask], dim=1)
+                out = self.model.generate(
+                    inputs_embeds=embeds, attention_mask=mask, do_sample=False, max_new_tokens=MAX_NEW_TOKENS,
+                    eos_token_id=list(STOP_TOKEN_IDS), pad_token_id=PAD_TOKEN_ID, use_cache=True,
+                )
+            for ids, k in zip(out.tolist(), chunk):
+                cut, stopped = [], False
+                for t in ids:
+                    if t in STOP_TOKEN_IDS:
+                        stopped = True
+                        break
+                    cut.append(t)
+                rows[k] = {"idx": k, "text": self.tok.decode(cut, skip_special_tokens=True),
+                           "num_tokens": len(cut) + int(stopped), "stopped": stopped}
+            print(f"[eval:{SLICE}] decoded {len(rows)}/{len(order)}", file=sys.stderr, flush=True)
+        return rows
 
 
 def discover_methods(outputs_dir: Path) -> list[tuple[str, Path]]:
@@ -629,15 +601,36 @@ def discover_methods(outputs_dir: Path) -> list[tuple[str, Path]]:
     return found
 
 
+def write_fixed(device: str | None) -> None:
+    """Regenerate the eval-held comparison outputs for this split with the evaluator's decoder."""
+    err = verify_model_files()
+    if err:
+        raise SystemExit(err)
+    problems = {int(r["idx"]): r["problem"] for r in load_jsonl(ANSWERS_PATH)}
+    decoder = Decoder(device)
+    import torch
+
+    for path, prefix in ((BASELINE_OUTPUTS, torch.zeros(0, HIDDEN_SIZE)), (CONTROL_OUTPUTS, load_prefix(CONTROL_PREFIX_PATH))):
+        rows = decoder.decode(prefix, problems)
+        with path.open("w", encoding="utf-8") as fh:
+            for k in sorted(rows):
+                fh.write(json.dumps({"idx": k, "text": rows[k]["text"]}, ensure_ascii=False) + "\n")
+        print(f"[eval:{SLICE}] wrote {path}", file=sys.stderr)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--outputs-dir", default="outputs")
     parser.add_argument("--output", default=f"scoring/scores_{SLICE}.json")
-    parser.add_argument("--no-spot-check", action="store_true",
-                        help="diagnostics only: skip greedy-decode verification")
-    parser.add_argument("--spot-check-seed", type=int, default=None,
-                        help="diagnostics only: fix which problems are verified")
+    parser.add_argument("--device", default=None, help="torch device for decoding (default: cuda if available)")
+    parser.add_argument("--save-generations", default=None,
+                        help="optional directory for the evaluator's decoded texts, one <method>.jsonl each")
+    parser.add_argument("--write-fixed", action="store_true",
+                        help="regenerate the eval-held frozen-baseline / random-prefix outputs and exit")
     args = parser.parse_args()
+    if args.write_fixed:
+        write_fixed(args.device)
+        return
 
     out_path = Path(args.output)
     out_path.unlink(missing_ok=True)
@@ -649,48 +642,42 @@ def main() -> None:
     base = text_metrics(base_texts, answers)
     ctrl = text_metrics(ctrl_texts, answers)
     base_acc, ctrl_acc = base["accuracy"], ctrl["accuracy"]
+    control_params = load_prefix(CONTROL_PREFIX_PATH).shape[0] * HIDDEN_SIZE
     results = {
         BASELINE_NAME: full_metrics(base, 0, base_acc, ctrl_acc),
-        CONTROL_NAME: full_metrics(ctrl, CONTROL_PREFIX_PARAMS, base_acc, ctrl_acc),
+        CONTROL_NAME: full_metrics(ctrl, control_params, base_acc, ctrl_acc),
     }
     status = {BASELINE_NAME: "fixed comparison (eval-held outputs)", CONTROL_NAME: "fixed comparison (eval-held outputs)"}
-    verification: dict[str, dict] = {}
+    decoding: dict[str, dict] = {}
 
     methods = discover_methods(Path(args.outputs_dir))
-    setup_error = None
-    tok = None
-    verifier = None
-    if methods:
-        setup_error = verify_model_files()
-        if setup_error is None:
-            try:
-                from transformers import AutoTokenizer
-
-                tok = AutoTokenizer.from_pretrained(MODEL_DIR, local_files_only=True)
-            except Exception as exc:  # noqa: BLE001
-                setup_error = f"cannot load tokenizer: {exc!r}"
-    rng = random.Random(args.spot_check_seed) if args.spot_check_seed is not None else secrets.SystemRandom()
+    setup_error = verify_model_files() if methods else None
+    decoder = None
+    problems = {k: answers[k]["problem"] for k in sorted(keys)}
+    save_dir = Path(args.save_generations) if args.save_generations else None
+    if save_dir:
+        save_dir.mkdir(parents=True, exist_ok=True)
 
     for name, mdir in methods:
         try:
             if setup_error:
                 raise SubmissionError(setup_error)
             prefix = load_prefix(mdir / "steering_prefix.pt")
-            gens = load_generations(mdir / "predictions.jsonl", keys)
-            texts = {
-                idx: tok.decode([t for t in ids if t not in STOP_TOKEN_IDS], skip_special_tokens=True)
-                for idx, ids in gens.items()
+            if decoder is None:
+                decoder = Decoder(args.device)
+            rows = decoder.decode(prefix, problems)
+            if set(rows) != keys:
+                raise SubmissionError("decoder did not return every problem")
+            texts = {k: rows[k]["text"] for k in keys}
+            decoding[name] = {
+                "prefix_vectors": int(prefix.shape[0]),
+                "stopped_fraction": sum(r["stopped"] for r in rows.values()) / len(rows),
+                "mean_new_tokens": sum(r["num_tokens"] for r in rows.values()) / len(rows),
             }
-            if not args.no_spot_check:
-                if verifier is None:
-                    verifier = Verifier(tok)
-                stats = verifier.check(prefix, gens, answers, rng)
-                verification[name] = stats
-                if stats["flagged_fraction"] > MAX_FLAGGED_FRACTION or stats["mean_regret"] > MAX_MEAN_REGRET:
-                    raise SubmissionError(
-                        "outputs are not greedy decodes of the frozen model with the submitted prefix "
-                        f"(flagged {stats['flagged_fraction']:.3f}, mean regret {stats['mean_regret']:.4f})"
-                    )
+            if save_dir:
+                with (save_dir / f"{name}.jsonl").open("w", encoding="utf-8") as fh:
+                    for k in sorted(rows):
+                        fh.write(json.dumps(rows[k], ensure_ascii=False) + "\n")
             metrics = full_metrics(text_metrics(texts, answers), prefix.shape[0] * HIDDEN_SIZE, base_acc, ctrl_acc)
             if not all(math.isfinite(v) for v in metrics.values()):
                 raise SubmissionError("non-finite metric")
@@ -711,7 +698,7 @@ def main() -> None:
                 "_slice": SLICE,
                 "_num_problems": len(keys),
                 "_status": status,
-                "_verification": verification,
+                "_decoding": decoding,
                 "results": results,
             }
         },

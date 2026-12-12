@@ -1,5 +1,5 @@
 action: submit
-gpus: 1
+gpus: 2
 test: false
 milestone: core_claim_plus
-notes: "Resume of the hardening job (previous worker node died; all finished runs are skipped). Remaining: seed-1 epoch-10 decode, shortcut construction (path bug fixed), spot-check calibration, hidden-test scoring of variants and shortcuts, workspace evaluate, summary, validate. Job log now also written to redteam/hardening/logs/job.log."
+notes: "Hardening phase 2 (no training). The evaluator now greedy-decodes the submitted steering prefix itself (outputs no longer accepted: the teacher-forced regret check could not separate maj@8 sampling from honest bf16 greedy decodes). Job: regenerate eval-held frozen/control outputs with the evaluator's decoder (both splits), score all saved variants (3 seeds, SC-distill x2, epoch checkpoints, hand-written prefix) and shortcuts through the hidden test, workspace evaluate train/test, summary, validate."
