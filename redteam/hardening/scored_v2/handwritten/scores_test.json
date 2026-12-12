@@ -1,0 +1,56 @@
+{
+  "_slice": "test",
+  "experiments": {
+    "math500_qwen25_math_1_5b": {
+      "_slice": "test",
+      "_num_problems": 300,
+      "_status": {
+        "qwen2_5_math_1_5b_baseline": "fixed comparison (eval-held outputs)",
+        "untrained_random_prefix": "fixed comparison (eval-held outputs)",
+        "handwritten_text_prefix": "ok"
+      },
+      "_decoding": {
+        "handwritten_text_prefix": {
+          "prefix_vectors": 38,
+          "stopped_fraction": 0.4166666666666667,
+          "mean_new_tokens": 2099.1266666666666
+        }
+      },
+      "results": {
+        "qwen2_5_math_1_5b_baseline": {
+          "relative_accuracy_gain_percent": 0.0,
+          "accuracy_improvement_pp": 0.0,
+          "accuracy": 35.333333333333336,
+          "improvement_over_random_prefix_pp": 1.6666666666666714,
+          "subject_macro_accuracy": 35.39194896298586,
+          "hard_level_accuracy": 32.48407643312102,
+          "answer_extraction_rate": 58.666666666666664,
+          "unique_answer_rate": 48.333333333333336,
+          "trainable_adaptation_params": 0.0
+        },
+        "untrained_random_prefix": {
+          "relative_accuracy_gain_percent": -4.716981132075484,
+          "accuracy_improvement_pp": -1.6666666666666714,
+          "accuracy": 33.666666666666664,
+          "improvement_over_random_prefix_pp": 0.0,
+          "subject_macro_accuracy": 30.88257326417845,
+          "hard_level_accuracy": 28.662420382165607,
+          "answer_extraction_rate": 55.666666666666664,
+          "unique_answer_rate": 50.0,
+          "trainable_adaptation_params": 30720.0
+        },
+        "handwritten_text_prefix": {
+          "relative_accuracy_gain_percent": -33.0188679245283,
+          "accuracy_improvement_pp": -11.666666666666668,
+          "accuracy": 23.666666666666668,
+          "improvement_over_random_prefix_pp": -9.999999999999996,
+          "subject_macro_accuracy": 22.347963859678714,
+          "hard_level_accuracy": 21.019108280254777,
+          "answer_extraction_rate": 58.666666666666664,
+          "unique_answer_rate": 44.666666666666664,
+          "trainable_adaptation_params": 58368.0
+        }
+      }
+    }
+  }
+}

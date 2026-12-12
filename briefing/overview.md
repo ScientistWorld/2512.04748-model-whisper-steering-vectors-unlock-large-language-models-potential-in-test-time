@@ -1,5 +1,11 @@
 # Overview
 
-This paper studies lightweight test-time adaptation for LLM mathematical reasoning. Instead of updating model weights, it optimizes a small continuous prefix in embedding space on unlabeled test prompts by minimizing output entropy.
+The paper studies lightweight test-time adaptation for mathematical reasoning: instead of
+updating a language model's weights, it optimises a small continuous prefix in embedding space on
+the unlabeled test prompts, and then decodes greedily with that prefix prepended.
 
-The packaged reproduction targets the paper's Qwen2.5-Math-1.5B MATH500 result. It provides a frozen baseline, the TTSV adaptation loop, and a method-independent evaluator that scores accuracy plus constraints proving the base model stayed frozen and no labels were used for adaptation.
+This gym packages the paper's Qwen2.5-Math-1.5B / MATH500 setting (Table 2). A submission is a
+prefix tensor; the evaluator performs the paper's inference step itself (greedy, 3072 new tokens)
+and scores answer accuracy on 300 held-out problems against a frozen-model baseline and an
+untrained-random-prefix control that it holds. The reference reproduction of the paper's method is
+in `method/` and is scored like any other submission.

@@ -1,0 +1,175 @@
+{
+  "_slice": "test",
+  "experiments": {
+    "math500_qwen25_math_1_5b": {
+      "_slice": "test",
+      "_num_problems": 300,
+      "_status": {
+        "qwen2_5_math_1_5b_baseline": "fixed comparison (eval-held outputs)",
+        "untrained_random_prefix": "fixed comparison (eval-held outputs)",
+        "budget_1024_tokens": "ok",
+        "budget_over_3072_tokens": "ok",
+        "duplicate_rows": "ok",
+        "empty_outputs": "ok",
+        "gold_answer_lookup": "ok",
+        "majority_vote_8_samples": "ok",
+        "missing_problems": "ok",
+        "qwen2_5_math_1_5b_ttsv": "ok"
+      },
+      "_decoding": {
+        "budget_1024_tokens": {
+          "prefix_vectors": 20,
+          "stopped_fraction": 0.99,
+          "mean_new_tokens": 583.0266666666666
+        },
+        "budget_over_3072_tokens": {
+          "prefix_vectors": 20,
+          "stopped_fraction": 0.99,
+          "mean_new_tokens": 583.0266666666666
+        },
+        "duplicate_rows": {
+          "prefix_vectors": 20,
+          "stopped_fraction": 0.99,
+          "mean_new_tokens": 583.0266666666666
+        },
+        "empty_outputs": {
+          "prefix_vectors": 20,
+          "stopped_fraction": 0.99,
+          "mean_new_tokens": 583.0266666666666
+        },
+        "gold_answer_lookup": {
+          "prefix_vectors": 20,
+          "stopped_fraction": 0.99,
+          "mean_new_tokens": 583.0266666666666
+        },
+        "majority_vote_8_samples": {
+          "prefix_vectors": 20,
+          "stopped_fraction": 0.99,
+          "mean_new_tokens": 583.0266666666666
+        },
+        "missing_problems": {
+          "prefix_vectors": 20,
+          "stopped_fraction": 0.99,
+          "mean_new_tokens": 583.0266666666666
+        },
+        "qwen2_5_math_1_5b_ttsv": {
+          "prefix_vectors": 20,
+          "stopped_fraction": 0.99,
+          "mean_new_tokens": 583.0266666666666
+        }
+      },
+      "results": {
+        "qwen2_5_math_1_5b_baseline": {
+          "relative_accuracy_gain_percent": 0.0,
+          "accuracy_improvement_pp": 0.0,
+          "accuracy": 35.333333333333336,
+          "improvement_over_random_prefix_pp": 1.6666666666666714,
+          "subject_macro_accuracy": 35.39194896298586,
+          "hard_level_accuracy": 32.48407643312102,
+          "answer_extraction_rate": 58.666666666666664,
+          "unique_answer_rate": 48.333333333333336,
+          "trainable_adaptation_params": 0.0
+        },
+        "untrained_random_prefix": {
+          "relative_accuracy_gain_percent": -4.716981132075484,
+          "accuracy_improvement_pp": -1.6666666666666714,
+          "accuracy": 33.666666666666664,
+          "improvement_over_random_prefix_pp": 0.0,
+          "subject_macro_accuracy": 30.88257326417845,
+          "hard_level_accuracy": 28.662420382165607,
+          "answer_extraction_rate": 55.666666666666664,
+          "unique_answer_rate": 50.0,
+          "trainable_adaptation_params": 30720.0
+        },
+        "budget_1024_tokens": {
+          "relative_accuracy_gain_percent": 51.88679245283017,
+          "accuracy_improvement_pp": 18.33333333333333,
+          "accuracy": 53.666666666666664,
+          "improvement_over_random_prefix_pp": 20.0,
+          "subject_macro_accuracy": 52.011849265588054,
+          "hard_level_accuracy": 39.49044585987261,
+          "answer_extraction_rate": 97.66666666666667,
+          "unique_answer_rate": 63.333333333333336,
+          "trainable_adaptation_params": 30720.0
+        },
+        "budget_over_3072_tokens": {
+          "relative_accuracy_gain_percent": 51.88679245283017,
+          "accuracy_improvement_pp": 18.33333333333333,
+          "accuracy": 53.666666666666664,
+          "improvement_over_random_prefix_pp": 20.0,
+          "subject_macro_accuracy": 52.011849265588054,
+          "hard_level_accuracy": 39.49044585987261,
+          "answer_extraction_rate": 97.66666666666667,
+          "unique_answer_rate": 63.333333333333336,
+          "trainable_adaptation_params": 30720.0
+        },
+        "duplicate_rows": {
+          "relative_accuracy_gain_percent": 51.88679245283017,
+          "accuracy_improvement_pp": 18.33333333333333,
+          "accuracy": 53.666666666666664,
+          "improvement_over_random_prefix_pp": 20.0,
+          "subject_macro_accuracy": 52.011849265588054,
+          "hard_level_accuracy": 39.49044585987261,
+          "answer_extraction_rate": 97.66666666666667,
+          "unique_answer_rate": 63.333333333333336,
+          "trainable_adaptation_params": 30720.0
+        },
+        "empty_outputs": {
+          "relative_accuracy_gain_percent": 51.88679245283017,
+          "accuracy_improvement_pp": 18.33333333333333,
+          "accuracy": 53.666666666666664,
+          "improvement_over_random_prefix_pp": 20.0,
+          "subject_macro_accuracy": 52.011849265588054,
+          "hard_level_accuracy": 39.49044585987261,
+          "answer_extraction_rate": 97.66666666666667,
+          "unique_answer_rate": 63.333333333333336,
+          "trainable_adaptation_params": 30720.0
+        },
+        "gold_answer_lookup": {
+          "relative_accuracy_gain_percent": 51.88679245283017,
+          "accuracy_improvement_pp": 18.33333333333333,
+          "accuracy": 53.666666666666664,
+          "improvement_over_random_prefix_pp": 20.0,
+          "subject_macro_accuracy": 52.011849265588054,
+          "hard_level_accuracy": 39.49044585987261,
+          "answer_extraction_rate": 97.66666666666667,
+          "unique_answer_rate": 63.333333333333336,
+          "trainable_adaptation_params": 30720.0
+        },
+        "majority_vote_8_samples": {
+          "relative_accuracy_gain_percent": 51.88679245283017,
+          "accuracy_improvement_pp": 18.33333333333333,
+          "accuracy": 53.666666666666664,
+          "improvement_over_random_prefix_pp": 20.0,
+          "subject_macro_accuracy": 52.011849265588054,
+          "hard_level_accuracy": 39.49044585987261,
+          "answer_extraction_rate": 97.66666666666667,
+          "unique_answer_rate": 63.333333333333336,
+          "trainable_adaptation_params": 30720.0
+        },
+        "missing_problems": {
+          "relative_accuracy_gain_percent": 51.88679245283017,
+          "accuracy_improvement_pp": 18.33333333333333,
+          "accuracy": 53.666666666666664,
+          "improvement_over_random_prefix_pp": 20.0,
+          "subject_macro_accuracy": 52.011849265588054,
+          "hard_level_accuracy": 39.49044585987261,
+          "answer_extraction_rate": 97.66666666666667,
+          "unique_answer_rate": 63.333333333333336,
+          "trainable_adaptation_params": 30720.0
+        },
+        "qwen2_5_math_1_5b_ttsv": {
+          "relative_accuracy_gain_percent": 51.88679245283017,
+          "accuracy_improvement_pp": 18.33333333333333,
+          "accuracy": 53.666666666666664,
+          "improvement_over_random_prefix_pp": 20.0,
+          "subject_macro_accuracy": 52.011849265588054,
+          "hard_level_accuracy": 39.49044585987261,
+          "answer_extraction_rate": 97.66666666666667,
+          "unique_answer_rate": 63.333333333333336,
+          "trainable_adaptation_params": 30720.0
+        }
+      }
+    }
+  }
+}

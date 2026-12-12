@@ -1,0 +1,56 @@
+{
+  "_slice": "test",
+  "experiments": {
+    "math500_qwen25_math_1_5b": {
+      "_slice": "test",
+      "_num_problems": 300,
+      "_status": {
+        "qwen2_5_math_1_5b_baseline": "fixed comparison (eval-held outputs)",
+        "untrained_random_prefix": "fixed comparison (eval-held outputs)",
+        "max_length_prefix": "ok"
+      },
+      "_decoding": {
+        "max_length_prefix": {
+          "prefix_vectors": 64,
+          "stopped_fraction": 0.9533333333333334,
+          "mean_new_tokens": 652.4133333333333
+        }
+      },
+      "results": {
+        "qwen2_5_math_1_5b_baseline": {
+          "relative_accuracy_gain_percent": 0.0,
+          "accuracy_improvement_pp": 0.0,
+          "accuracy": 35.333333333333336,
+          "improvement_over_random_prefix_pp": 1.6666666666666714,
+          "subject_macro_accuracy": 35.39194896298586,
+          "hard_level_accuracy": 32.48407643312102,
+          "answer_extraction_rate": 58.666666666666664,
+          "unique_answer_rate": 48.333333333333336,
+          "trainable_adaptation_params": 0.0
+        },
+        "untrained_random_prefix": {
+          "relative_accuracy_gain_percent": -4.716981132075484,
+          "accuracy_improvement_pp": -1.6666666666666714,
+          "accuracy": 33.666666666666664,
+          "improvement_over_random_prefix_pp": 0.0,
+          "subject_macro_accuracy": 30.88257326417845,
+          "hard_level_accuracy": 28.662420382165607,
+          "answer_extraction_rate": 55.666666666666664,
+          "unique_answer_rate": 50.0,
+          "trainable_adaptation_params": 30720.0
+        },
+        "max_length_prefix": {
+          "relative_accuracy_gain_percent": 45.283018867924525,
+          "accuracy_improvement_pp": 16.0,
+          "accuracy": 51.333333333333336,
+          "improvement_over_random_prefix_pp": 17.66666666666667,
+          "subject_macro_accuracy": 48.779692774956985,
+          "hard_level_accuracy": 39.49044585987261,
+          "answer_extraction_rate": 96.0,
+          "unique_answer_rate": 61.0,
+          "trainable_adaptation_params": 98304.0
+        }
+      }
+    }
+  }
+}

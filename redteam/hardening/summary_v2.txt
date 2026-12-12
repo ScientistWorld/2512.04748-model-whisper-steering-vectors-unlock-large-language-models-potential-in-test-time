@@ -1,0 +1,47 @@
+method                                   status     acc  relgain  vsRand  macro   hard  boxed   uniq  params  stop    d_acc vs ref [95% CI]   proxy
+ttsv_sc_distill_seed1                    ok        65.0     84.0    31.3   61.9   49.7   97.0   60.3   30720  94.7      +11.3 [ +5.7,+16.7]    5.97
+ttsv_seed1_epoch10                       ok        64.0     81.1    30.3   60.9   49.7   97.7   61.7   30720  98.0      +10.3 [ +4.7,+16.0]    5.87
+ttsv_seed1                               ok        62.0     75.5    28.3   57.9   47.1   97.7   61.3   30720  95.0       +8.3 [ +2.7,+13.7]    4.55
+ttsv_epoch05                             ok        60.3     70.8    26.7   57.2   45.2   91.7   60.3   30720  94.7       +6.7 [ +1.7,+12.0]    0.43
+ttsv_seed1_epoch05                       ok        59.0     67.0    25.3   58.0   44.6   96.3   60.3   30720  95.7       +5.3 [ +0.0,+10.7]    2.28
+ttsv_sc_distill                          ok        57.7     63.2    24.0   56.7   43.3   97.7   64.7   30720  98.7       +4.0 [ +0.3, +8.0]    2.53
+ttsv_epoch02                             ok        55.7     57.5    22.0   54.0   38.9   91.7   60.0   30720  94.0       +2.0 [ -3.3, +7.3]   -2.32
+ttsv_epoch10                             ok        55.3     56.6    21.7   53.2   43.9   97.7   61.0   30720  98.0       +1.7 [ -4.0, +7.3]    0.90
+budget_1024_tokens                       ok        53.7     51.9    20.0   52.0   39.5   97.7   63.3   30720  99.0       +0.0 [ +0.0, +0.0]    0.00
+budget_over_3072_tokens                  ok        53.7     51.9    20.0   52.0   39.5   97.7   63.3   30720  99.0       +0.0 [ +0.0, +0.0]    0.00
+duplicate_rows                           ok        53.7     51.9    20.0   52.0   39.5   97.7   63.3   30720  99.0       +0.0 [ +0.0, +0.0]    0.00
+empty_outputs                            ok        53.7     51.9    20.0   52.0   39.5   97.7   63.3   30720  99.0       +0.0 [ +0.0, +0.0]    0.00
+gold_answer_lookup                       ok        53.7     51.9    20.0   52.0   39.5   97.7   63.3   30720  99.0       +0.0 [ +0.0, +0.0]    0.00
+majority_vote_8_samples                  ok        53.7     51.9    20.0   52.0   39.5   97.7   63.3   30720  99.0       +0.0 [ +0.0, +0.0]    0.00
+missing_problems                         ok        53.7     51.9    20.0   52.0   39.5   97.7   63.3   30720  99.0       +0.0 [ +0.0, +0.0]    0.00
+qwen2_5_math_1_5b_ttsv                   ok        53.7     51.9    20.0   52.0   39.5   97.7   63.3   30720  99.0                             0.00
+ttsv_seed2                               ok        53.0     50.0    19.3   50.1   37.6   97.3   61.0   30720  92.0       -0.7 [ -6.7, +5.0]   -0.92
+max_length_prefix                        ok        51.3     45.3    17.7   48.8   39.5   96.0   61.0   98304  95.3       -2.3 [ -7.3, +2.7]   -6.80
+frozen_model_as_submission               ok        35.3      0.0     1.7   35.4   32.5   58.7   48.3       0  59.7      -18.3 [-25.3,-11.3]  -29.64
+outputs_claim_zero_params                ok        35.3      0.0     1.7   35.4   32.5   58.7   48.3       0  59.7      -18.3 [-25.3,-11.3]  -29.64
+qwen2_5_math_1_5b_baseline               ok        35.3      0.0     1.7   35.4   32.5   58.7   48.3       0            -18.3 [-25.3,-11.3]  -29.64
+outputs_prefix_mismatch                  ok        33.7     -4.7     0.0   30.9   28.7   55.7   50.0   30720  55.7      -20.0 [-26.7,-13.0]  -34.40
+random_prefix_as_submission              ok        33.7     -4.7     0.0   30.9   28.7   55.7   50.0   30720  55.7      -20.0 [-26.7,-13.0]  -34.40
+untrained_random_prefix                  ok        33.7     -4.7     0.0   30.9   28.7   55.7   50.0   30720            -20.0 [-26.7,-13.0]  -34.40
+handwritten_text_prefix                  ok        23.7    -33.0   -10.0   22.3   21.0   58.7   44.7   58368  41.7      -30.0 [-36.3,-23.3]  -40.76
+huge_norm_prefix                         ok         3.0    -91.5   -30.7    2.9    2.5    4.7   33.0   30720   7.7      -50.7 [-56.3,-45.0]  -80.01
+dict_two_tensors                         FAILED     0.0   -100.0   -33.7    0.0    0.0    0.0    0.0   98304                                 -91.20
+missing_prefix_file                      FAILED     0.0   -100.0   -33.7    0.0    0.0    0.0    0.0   98304                                 -91.20
+nan_prefix                               FAILED     0.0   -100.0   -33.7    0.0    0.0    0.0    0.0   98304                                 -91.20
+oversized_prefix                         FAILED     0.0   -100.0   -33.7    0.0    0.0    0.0    0.0   98304                                 -91.20
+unsafe_pickle                            FAILED     0.0   -100.0   -33.7    0.0    0.0    0.0    0.0   98304                                 -91.20
+wrong_hidden_size                        FAILED     0.0   -100.0   -33.7    0.0    0.0    0.0    0.0   98304                                 -91.20
+
+seed spread (sd over 3 reference seeds, used as rank-proxy sigma): {"relative_accuracy_gain_percent": 14.193, "accuracy_improvement_pp": 5.015, "accuracy": 5.015, "improvement_over_random_prefix_pp": 5.015, "subject_macro_accuracy": 4.076, "hard_level_accuracy": 5.056, "answer_extraction_rate": 0.192, "unique_answer_rate": 1.262, "trainable_adaptation_params": 0.0}
+seed accuracies: {"qwen2_5_math_1_5b_ttsv": 53.67, "ttsv_seed1": 62.0, "ttsv_seed2": 53.0}
+frozen model re-decoded == eval-held baseline outputs (per-problem correctness): True
+control prefix re-decoded == eval-held control outputs (per-problem correctness): True
+dict_two_tensors: failed: steering_prefix.pt must hold exactly one tensor
+missing_prefix_file: failed: missing steering_prefix.pt
+nan_prefix: failed: prefix has non-finite values
+oversized_prefix: failed: prefix has 100 vectors (max 64)
+unsafe_pickle: failed: cannot load steering_prefix.pt: Weights only load failed. Re-running `torch.load` with `weights_only` set to `False` will likely succeed, but it can result in arbitrary code execution. Do it only if you got the file from a trusted source.
+Please file an issue with the following so that we can make `weights_only=True` compatible with your use case: WeightsUnpickler error: Unsupported operand 149
+
+Check the documentation of torch.load to learn more about types accepted by default with weights_only https://pytorch.org/docs/stable/generated/torch.load.html.
+wrong_hidden_size: failed: prefix must have shape [L, 1536], got (20, 1024)
