@@ -1,5 +1,3 @@
-action: submit
-gpus: 2
-test: false
+action: done
 milestone: core_claim_plus
-notes: "Resume of hardening phase 2 (previous worker node died; job is now resumable). Train-split fixed comparisons and the test frozen baseline are already regenerated; remaining: test random-prefix control decode, per-unit hidden-test scoring of all saved variants/shortcuts with the prefix-only evaluator, workspace evaluate train/test, summary, validate. No training."
+notes: "Hardening complete (HARDENING.md). Reproduction rebuilt at the paper's settings (TTSV L=20, 20 epochs x 500 unlabeled MATH500 prompts, greedy 3072 tokens) after fixing decoding-numerics bugs. Hidden test: 300 held-out problems, answers only in eval/test/, submissions are the prefix tensor only and the evaluator greedy-decodes them itself (closes majority vote, gold lookup, budget, subset, duplicate and self-reported-constraint shortcuts), eval-held frozen baseline + untrained-random-prefix control, worst values on failure. Hidden test: frozen 35.3 -> TTSV 53.7 (+51.9% rel; paper +73.6%), +20.0 pp over untrained prefix; label-free SC-distillation variant 57.7 (+4.0 pp, paired CI excludes 0); seeds 53.7/62.0/53.0. Left: public/dev label use (unauditable), seed lottery via dev selection, Fig. 2 epoch trend not reproduced. scripts/run.sh restored to end-to-end reproduction; validate passes."

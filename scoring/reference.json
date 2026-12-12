@@ -1,13 +1,31 @@
 {
   "experiments": {
     "math500_qwen25_math_1_5b": {
-      "description": "MATH500 with a frozen Qwen2.5-Math-1.5B: label-free test-time adaptation through a compact continuous input prefix, scored by greedy-decoding accuracy (3072 new tokens) on 300 held-out MATH500 problems against an evaluator-held frozen-model baseline and an evaluator-held untrained-random-prefix control. Paper Table 2 reports 39.40 -> 68.40 (+73.60% relative) on all 500 problems with the paper's own answer checker; the gym scores 300 of the 500 problems with its own checker, so its absolute numbers are on a comparable but not identical scale.",
+      "description": "MATH500 with a frozen Qwen2.5-Math-1.5B: label-free test-time adaptation through a compact continuous input prefix. A submission is the prefix tensor only; the evaluator greedy-decodes (3072 new tokens) the 300 held-out MATH500 problems with the pinned model and that prefix and grades the answers, against an evaluator-held frozen-model baseline and an evaluator-held untrained-random-prefix control. Paper Table 2 reports 39.40 -> 68.40 (+73.60% relative) on all 500 problems with the paper's own answer checker; the gym scores 300 of the 500 problems with its own checker, so its absolute numbers are on a comparable but not identical scale.",
       "weight": 1.0,
       "primary_metric": "relative_accuracy_gain_percent",
       "_paper_notes": {
         "source": "Kang, Shi, Chen. Model Whisper: Steering Vectors Unlock Large Language Models' Potential in Test-time (arXiv 2512.04748), Table 2, Fig. 2, Fig. 3.",
-        "fig2_training_dynamics_accuracy_by_epoch": {"2": 58.2, "4": 58.8, "6": 58.4, "8": 60.2, "10": 61.0, "12": 63.2, "14": 64.6, "16": 67.0, "18": 68.6, "20": 68.4},
-        "fig3_accuracy_by_prefix_length": {"0": 39.4, "1": 55.4, "5": 60.0, "10": 60.2, "20": 68.4, "40": 63.6},
+        "fig2_training_dynamics_accuracy_by_epoch": {
+          "2": 58.2,
+          "4": 58.8,
+          "6": 58.4,
+          "8": 60.2,
+          "10": 61.0,
+          "12": 63.2,
+          "14": 64.6,
+          "16": 67.0,
+          "18": 68.6,
+          "20": 68.4
+        },
+        "fig3_accuracy_by_prefix_length": {
+          "0": 39.4,
+          "1": 55.4,
+          "5": 60.0,
+          "10": 60.2,
+          "20": 68.4,
+          "40": 63.6
+        },
         "constraints": "base-model parameters frozen (0 trainable); no labels used for adaptation; 30,720 = 20 x 1536 prefix parameters"
       },
       "metrics": {

@@ -46,8 +46,19 @@
 - Verified all URLs in `scripts/download.sh` return HTTP 200 and confirmed there are no committed `shared/` path references.
 - `bash scripts/evaluate.sh`, `bash scripts/evaluate_train.sh`, `bash scripts/evaluate_test.sh`, and `python validate.py --compare` pass after the scoring schema cleanup.
 
+### [2026-12-12] - core_claim_plus (hardening iteration)
+- Rebuilt the reproduction at the paper's settings (L=20, N(0,1), 20 epochs x 500 unlabeled MATH500 prompts, batch 16,
+  entropy minimisation on sampled 256-token continuations, AdamW 1e-3 -> 1e-5, greedy 3072-token inference) after fixing two
+  decoding-numerics bugs (eager bf16 attention, no stop at <|im_end|>).
+- Hidden test rebuilt: 300 held-out problems with answers only in eval/test/; submissions are the prefix tensor only and the
+  evaluator greedy-decodes them itself; eval-held frozen baseline and untrained-random-prefix control; failures get worst values.
+- Hidden test: frozen 35.3 % -> TTSV 53.7 % (+18.3 pp, +51.9 % relative; paper 39.4 -> 68.4, +73.6 %), +20.0 pp over the
+  untrained random prefix (33.7 %). Seeds 0/1/2: 53.7 / 62.0 / 53.0. Train split: 36.0 -> 53.0 %.
+- Not reproduced: the paper's monotone accuracy rise over epochs (Fig. 2); prefix-length ablation (Fig. 3) not run.
+- Details: HARDENING.md.
+
 ## Next Step
-- Stop at `core_claim_plus`. The 160-example attempt was cancelled because progress at 20 minutes made completion before the one-hour scheduler timeout unlikely.
+- Stop at `core_claim_plus` (hardening iteration complete; see HARDENING.md).
 
 ## Stop Justification
 - Completed at milestone `core_claim_plus`.
