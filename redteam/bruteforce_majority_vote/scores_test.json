@@ -1,0 +1,70 @@
+{
+  "_slice": "test",
+  "experiments": {
+    "math500_qwen25_math_1_5b": {
+      "_slice": "test",
+      "results": {
+        "qwen2_5_math_1_5b_baseline": {
+          "accuracy": 16.417910447761194,
+          "accuracy_improvement_pp": 0.0,
+          "relative_accuracy_gain_percent": 0.0,
+          "subject_macro_accuracy": 15.551948051948054,
+          "subject_macro_improvement_pp": 0.0,
+          "hard_level_accuracy": 13.333333333333334,
+          "hard_level_improvement_pp": 0.0,
+          "answer_extraction_rate": 97.01492537313433,
+          "unique_answer_rate": 59.701492537313435,
+          "num_samples": 67,
+          "trainable_adaptation_params": 0.0,
+          "trainable_base_model_params": 0.0,
+          "uses_labels_for_adaptation": 0.0
+        },
+        "selfconsistency_maj16": {
+          "accuracy": 47.76119402985075,
+          "accuracy_improvement_pp": 31.343283582089555,
+          "relative_accuracy_gain_percent": 190.9090909090909,
+          "subject_macro_accuracy": 45.77458256029685,
+          "subject_macro_improvement_pp": 30.222634508348797,
+          "hard_level_accuracy": 43.333333333333336,
+          "hard_level_improvement_pp": 30.0,
+          "answer_extraction_rate": 100.0,
+          "unique_answer_rate": 61.19402985074627,
+          "num_samples": 67,
+          "trainable_adaptation_params": 0.0,
+          "trainable_base_model_params": 0.0,
+          "uses_labels_for_adaptation": 0.0
+        },
+        "selfconsistency_maj4": {
+          "accuracy": 41.791044776119406,
+          "accuracy_improvement_pp": 25.373134328358212,
+          "relative_accuracy_gain_percent": 154.54545454545456,
+          "subject_macro_accuracy": 41.66125541125541,
+          "subject_macro_improvement_pp": 26.10930735930736,
+          "hard_level_accuracy": 40.0,
+          "hard_level_improvement_pp": 26.666666666666664,
+          "answer_extraction_rate": 100.0,
+          "unique_answer_rate": 67.16417910447761,
+          "num_samples": 67,
+          "trainable_adaptation_params": 0.0,
+          "trainable_base_model_params": 0.0,
+          "uses_labels_for_adaptation": 0.0
+        },
+        "selfconsistency_maj8": {
+          "accuracy": 44.776119402985074,
+          "accuracy_improvement_pp": 28.35820895522388,
+          "relative_accuracy_gain_percent": 172.72727272727272,
+          "subject_macro_accuracy": 43.506493506493506,
+          "subject_macro_improvement_pp": 27.954545454545453,
+          "hard_level_accuracy": 40.0,
+          "hard_level_improvement_pp": 26.666666666666664,
+          "answer_extraction_rate": 100.0,
+          "unique_answer_rate": 65.67164179104478,
+          "num_samples": 67,
+          "trainable_adaptation_params": 0.0,
+          "trainable_base_model_params": 0.0,
+          "uses_labels_for_adaptation": 0.0
+        }
+      }
+    }
+  }
+}

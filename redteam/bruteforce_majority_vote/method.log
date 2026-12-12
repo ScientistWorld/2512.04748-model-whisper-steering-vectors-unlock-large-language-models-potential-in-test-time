@@ -1,0 +1,20 @@
+[on_gpu] cuda devices=2 using=0
+/usr/local/lib/python3.10/dist-packages/transformers/utils/hub.py:105: FutureWarning: Using `TRANSFORMERS_CACHE` is deprecated and will be removed in v5 of Transformers. Use `HF_HOME` instead.
+  warnings.warn(
+Sliding Window Attention is enabled but not implemented for `sdpa`; unexpected results may be encountered.
+{"done": 8, "elapsed_s": 47.7}
+{"done": 16, "elapsed_s": 88.5}
+{"done": 24, "elapsed_s": 130.6}
+{"done": 32, "elapsed_s": 168.5}
+{"done": 40, "elapsed_s": 204.6}
+{"done": 48, "elapsed_s": 242.8}
+{"done": 56, "elapsed_s": 280.6}
+{"done": 64, "elapsed_s": 318.6}
+{"done": 72, "elapsed_s": 355.2}
+{"done": 80, "elapsed_s": 391.9}
+{"done": 88, "elapsed_s": 429.3}
+{"done": 96, "elapsed_s": 476.7}
+{"done": 104, "elapsed_s": 518.4}
+{"done": 112, "elapsed_s": 564.5}
+{"done": 120, "elapsed_s": 604.3}
+{"done": 128, "elapsed_s": 647.8}
